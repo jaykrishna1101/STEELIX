@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "integration-*"]
+  pull_request:
+    branches: [main, "integration-*"]
+
+jobs:
+  backend:
+    name: Backend Lint & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+
+      - name: Install locked backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock
+
+      - name: Ruff lint
+        run: ruff check app tests
+
+      - name: Ruff format check
+        run: ruff format --check app tests
+
+      - name: Run pytest
+        run: pytest
+
+  frontend:
+    name: Frontend Lint, Typecheck, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        run: pnpm --dir frontend install --frozen-lockfile
+
+      - name: ESLint
+        run: pnpm --dir frontend lint
+
+      - name: TypeScript typecheck
+        run: pnpm --dir frontend typecheck
+
+      - name: Vitest unit tests
+        run: pnpm --dir frontend test
+
+      - name: Vite production build
+        run: pnpm --dir frontend build
+
+      - name: Verify no backend secrets in frontend bundle
+        run: |
+          if grep -rnE "(SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|LANGFUSE_SECRET_KEY|LLM_API_KEY|SPEECH_API_KEY|DEPARTMENT_SECRET_MASTER_KEY|GMAIL_OAUTH_CLIENT_SECRET)" frontend/dist; then
+            echo "Forbidden secret identifier found in frontend/dist!"
+            exit 1
+          fi

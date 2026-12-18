@@ -1,0 +1,59 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+supabase/.temp/
+supabase/.branches/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+.next/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and runtime files
+*.log
+logs/
+*.sqlite3
+*.db
+
+# Generated data and evaluation artefacts
+/data/processed/*
+!/data/processed/.gitkeep
+/data/generated/*
+!/data/generated/.gitkeep
+/evaluation/reports/*
+!/evaluation/reports/.gitkeep
+
+# Build / cache
+.cache/
+.tmp/
+tmp/
+
+# Local credentials / private evaluator
+/private-evaluation/
+/evaluation/private/
