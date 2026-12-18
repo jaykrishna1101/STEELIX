@@ -1,0 +1,24 @@
+{
+  "feature": "I8-LS-211",
+  "dataset_id": "nanded-talukas-secondary-osm-odbl",
+  "source_classification": "SECONDARY_REFERENCE_OSM_ODBL_1_0",
+  "official_government_claim": false,
+  "attribution": "OpenStreetMap Contributors (relations 10340187-10340202, LGD 4095-4110)",
+  "license": "ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/)",
+  "crs": "EPSG:4326",
+  "target_postgis_type": "extensions.geography(MultiPolygon, 4326)",
+  "raw_files": [
+    {
+      "path": "data/geospatial/raw/osm_overpass_nanded_16_talukas_raw.json",
+      "sha256": "249ae191f4649f9280f3dc583dc80d988313b569af07cc6d7beb4b382b187f1a",
+      "source_endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+      "osm_district_relation_id": 1991143,
+      "lgd_district_code": "485"
+    }
+  ],
+  "processed_geojson": {
+    "path": "data/geospatial/nanded_talukas_verified.geojson",
+    "sha256": "0023106db4086068866ae2ed7f660541a3978b9e8ea10d1c0f4df580880cd0ed",
+    "expected_features": 16
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "expected_talukas": 16,
+  "matched_talukas": 16,
+  "exact_matches": 13,
+  "alias_matches": 3,
+  "rows": [
+    {
+      "jurisdiction_code": "TALUKA-ARDHAPUR",
+      "canonical_db_name": "Ardhapur",
+      "source_name": "Ardhapur",
+      "name_mr": "अर्धापूर",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4099",
+      "osm_relation_id": 10340196
+    },
+    {
+      "jurisdiction_code": "TALUKA-BHOKAR",
+      "canonical_db_name": "Bhokar",
+      "source_name": "Bhokar",
+      "name_mr": "भोकर",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4102",
+      "osm_relation_id": 10340198
+    },
+    {
+      "jurisdiction_code": "TALUKA-BILOLI",
+      "canonical_db_name": "Biloli",
+      "source_name": "Biloli",
+      "name_mr": "बिलोली",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4105",
+      "osm_relation_id": 10340188
+    },
+    {
+      "jurisdiction_code": "TALUKA-DEGLOOR",
+      "canonical_db_name": "Degloor",
+      "source_name": "Deglur",
+      "name_mr": "देगलूर",
+      "match_type": "APPROVED_ALIAS",
+      "lgd_subdistrict_code": "4110",
+      "osm_relation_id": 10340190
+    },
+    {
+      "jurisdiction_code": "TALUKA-DHARMABAD",
+      "canonical_db_name": "Dharmabad",
+      "source_name": "Dharmabad",
+      "name_mr": "धर्माबाद",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4104",
+      "osm_relation_id": 10340189
+    },
+    {
+      "jurisdiction_code": "TALUKA-HADGAON",
+      "canonical_db_name": "Hadgaon",
+      "source_name": "Hadgaon",
+      "name_mr": "हदगाव",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4098",
+      "osm_relation_id": 10340199
+    },
+    {
+      "jurisdiction_code": "TALUKA-HIMAYATNAGAR",
+      "canonical_db_name": "Himayatnagar",
+      "source_name": "Himayatnagar",
+      "name_mr": "हिमायतनगर",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4097",
+      "osm_relation_id": 10340200
+    },
+    {
+      "jurisdiction_code": "TALUKA-KANDHAR",
+      "canonical_db_name": "Kandhar",
+      "source_name": "Kandhar",
+      "name_mr": "कंधार",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4108",
+      "osm_relation_id": 10340192
+    },
+    {
+      "jurisdiction_code": "TALUKA-KINWAT",
+      "canonical_db_name": "Kinwat",
+      "source_name": "Kinwat",
+      "name_mr": "किनवट",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4096",
+      "osm_relation_id": 10340201
+    },
+    {
+      "jurisdiction_code": "TALUKA-LOHA",
+      "canonical_db_name": "Loha",
+      "source_name": "Loha",
+      "name_mr": "लोहा",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4107",
+      "osm_relation_id": 10340193
+    },
+    {
+      "jurisdiction_code": "TALUKA-MAHUR",
+      "canonical_db_name": "Mahur",
+      "source_name": "Mahoor",
+      "name_mr": "माहूर",
+      "match_type": "APPROVED_ALIAS",
+      "lgd_subdistrict_code": "4095",
+      "osm_relation_id": 10340202
+    },
+    {
+      "jurisdiction_code": "TALUKA-MUDKHED",
+      "canonical_db_name": "Mudkhed",
+      "source_name": "Mudkhed",
+      "name_mr": "मुदखेड",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4101",
+      "osm_relation_id": 10340197
+    },
+    {
+      "jurisdiction_code": "TALUKA-MUKHED",
+      "canonical_db_name": "Mukhed",
+      "source_name": "Mukhed",
+      "name_mr": "मुखेड",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4109",
+      "osm_relation_id": 10340191
+    },
+    {
+      "jurisdiction_code": "TALUKA-NAIGAON",
+      "canonical_db_name": "Naigaon",
+      "source_name": "Naigaon (Khairgaon)",
+      "name_mr": "नायगाव (खैरगाव)",
+      "match_type": "APPROVED_ALIAS",
+      "lgd_subdistrict_code": "4106",
+      "osm_relation_id": 10340187
+    },
+    {
+      "jurisdiction_code": "TALUKA-NANDED",
+      "canonical_db_name": "Nanded",
+      "source_name": "Nanded",
+      "name_mr": "नांदेड",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4100",
+      "osm_relation_id": 10340194
+    },
+    {
+      "jurisdiction_code": "TALUKA-UMRI",
+      "canonical_db_name": "Umri",
+      "source_name": "Umri",
+      "name_mr": "उमरी",
+      "match_type": "EXACT",
+      "lgd_subdistrict_code": "4103",
+      "osm_relation_id": 10340195
+    }
+  ]
+}

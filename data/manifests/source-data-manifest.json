@@ -1,0 +1,39 @@
+{
+  "dataset_name": "HackFusion 4.0 - Agentic AI for Intelligent Grievance Redressal",
+  "source_page": "https://www.hackfusion.in/problem-statement",
+  "data_notice": "Synthetic demonstration data for local development and prototyping only; not official government records.",
+  "files": [
+    {
+      "path": "data/source/grievance_category_master.csv",
+      "source_url": "https://www.hackfusion.in/assets/grievance_category_master-BBrN-qEO.csv",
+      "expected_records": 30,
+      "expected_columns": 12,
+      "sha256": null,
+      "retrieved_at_utc": null
+    },
+    {
+      "path": "data/source/mock_grievance_history.csv",
+      "source_url": "https://www.hackfusion.in/assets/mock_grievance_history-DQoWAPK0.csv",
+      "expected_records": 800,
+      "expected_columns": 20,
+      "sha256": null,
+      "retrieved_at_utc": null
+    },
+    {
+      "path": "data/source/department_directory.csv",
+      "source_url": "https://www.hackfusion.in/assets/department_directory-CyhHxWN9.csv",
+      "expected_records": 20,
+      "expected_columns": 10,
+      "sha256": null,
+      "retrieved_at_utc": null
+    },
+    {
+      "path": "data/source/dataset_usage_guide.pdf",
+      "source_url": "https://www.hackfusion.in/assets/dataset_Guide-iAK6N8XS.pdf",
+      "expected_records": null,
+      "expected_columns": null,
+      "sha256": null,
+      "retrieved_at_utc": null
+    }
+  ]
+}
