@@ -1,0 +1,10 @@
+# O15 — Reference Repository Reuse Matrix
+
+Inspection of the four cloned reference repositories in `HackFusion-Reference-Audit/` for O15 Department Performance Comparison.
+
+| Reference Repo | Source Path Inspected | Reusable Pattern / Code | Destination Path in LokSuno | Adaptation / Notes |
+|---|---|---|---|---|
+| **Claude-Office** | `HackFusion-Reference-Audit/Claude-Office/src/components/StatusStrip.tsx` (`formatSpan`, lines 79–87) | Compact human-readable elapsed duration formatter (`s` / `min` / `h` + localized units) | `Project/hackfusion-grievance-platform/frontend/src/features/officer-portal/DepartmentPerformanceDashboard.tsx` (`formatDurationHours`) | Adapted to format resolution duration in hours/days (`h`, `d h`) using LokSuno `useLocale()` i18n keys instead of milliseconds-only spans. |
+| **Sahana Eden** | `HackFusion-Reference-Audit/eden/modules/core/methods/report.py` (`S3Report`, `S3PivotTable`) | Multi-dimensional pivot aggregation concept (department x priority / category / jurisdiction with explicit empty-cell handling) | `Project/hackfusion-grievance-platform/backend/app/services/officer_performance_service.py` | Eden uses Web2py DAL; LokSuno implements equivalent SQL `GROUP BY` + `COUNT(*) FILTER (...)` + `PERCENTILE_CONT` under PostgreSQL RLS. |
+| **FixMyStreet** | `HackFusion-Reference-Audit/fixmystreet/bin/generate-front-stats` | Pre-aggregated council/body summary JSON pattern with generation timestamp | `Project/hackfusion-grievance-platform/backend/app/schemas/officer_performance.py` | Adapted `generated_at` & per-department summary structure to real-time RLS-scoped SQL aggregation so cross-department permissions are never bypassed by static files. |
+| **agent-flow** | `HackFusion-Reference-Audit/agent-flow/web/hooks/use-selection-state.ts` | Clean state reset / mutually exclusive selection clearing when switching filters or views | `Project/hackfusion-grievance-platform/frontend/src/features/officer-portal/DepartmentPerformanceDashboard.tsx` | Applied deterministic filter-state and metric-selection reset pattern when switching department or date filters. |

@@ -1,0 +1,7 @@
+# Security policy
+
+The planning phase is complete and implementation is authorised under the approved Stage 6 roadmap (DEC-033). No production deployment is currently declared or authorised.
+
+Do not report or publish vulnerabilities containing live secrets or personal information in public issues. Until a private security contact is established, repository maintainers should use GitHub's private vulnerability reporting where available.
+
+The approved Stage 4 architecture and Stage 5 security/testing/evaluation plan define the current security baseline: Supabase Auth, server-side authorization and RLS, restricted identity/location fields, private photo/PDF evidence storage with file validation and malware-safety checks, model-provider data-egress controls, idempotent side effects and synthetic-only judge traces. The detailed threat model, deterministic invariants, test scenarios, evaluation strategy and demo release gates are specified in [Stage 5 — Security, Testing and Evaluation](docs/planning/stage-5-validation/stage-5-security-testing-and-evaluation-plan.md). Stage 5 was approved by the project owner on 25 November 2026, and Stage 6 implementation planning was approved the same day. Supabase Auth is the selected identity provider; the user-facing sign-in method remains undecided. Apply Stage 5 security gates from the first implementation milestone. Disclosure contacts remain to be established.

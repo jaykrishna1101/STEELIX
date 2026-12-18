@@ -1,0 +1,10 @@
+# O16 — Reference Repository Reuse Matrix
+
+Inspection of the four cloned reference repositories in `HackFusion-Reference-Audit/` for O16 Officer Workload Calendar.
+
+| Reference Repo | Source Path Inspected | Reusable Pattern / Code | Destination Path in LokSuno | Adaptation / Notes |
+|---|---|---|---|---|
+| **Sahana Eden** | `HackFusion-Reference-Audit/eden/modules/core/tools/calendar.py` (`S3Calendar`) & `eden/modules/core/filters/date.py` (`DateFilter`) | Bounded date-window filtering and timezone-aware UTC-to-local calendar date normalization | `Project/hackfusion-grievance-platform/backend/app/services/officer_workload_calendar_service.py` | Adapted `S3Calendar` timezone conversion pattern to normalize PostgreSQL `timestamptz` (`created_at`, `sla_due_at`) into `Asia/Kolkata` calendar dates (`YYYY-MM-DD`). |
+| **agent-flow** | `HackFusion-Reference-Audit/agent-flow/web/lib/timeline-models.ts` (`withTimelineModel`) | Deduplicating/keying timeline entries so repeated emissions do not create duplicate cards | `Project/hackfusion-grievance-platform/backend/app/services/officer_workload_calendar_service.py` & `OfficerWorkloadCalendar.tsx` | Applied deterministic `(grievance_id, event_type)` keying so `SUBMISSION` and `SLA_DUE` remain distinct and never duplicate. |
+| **Claude-Office** | `HackFusion-Reference-Audit/Claude-Office/src/components/AdventCalendar.tsx` | Reduced-motion-respecting grid calendar layout and accessible day cell labeling | `Project/hackfusion-grievance-platform/frontend/src/features/officer-portal/CalendarMonthView.tsx` | Adapted clean grid day-cell layout and `aria-label` date summaries for LokSuno's slate-neutral officer UI (without decorative animations). |
+| **FixMyStreet** | `HackFusion-Reference-Audit/fixmystreet/bin/send-stuck-reports-summary` | Separating report submission age from action/escalation deadlines | `Project/hackfusion-grievance-platform/backend/app/schemas/officer_workload_calendar.py` | Kept `SUBMISSION` (`created_at`) strictly separate from verified `SLA_DUE` (`sla_due_at`). |

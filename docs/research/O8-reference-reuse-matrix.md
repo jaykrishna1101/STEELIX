@@ -1,0 +1,12 @@
+# O8 Reference Reuse Matrix — Officer Workload Distribution
+
+This matrix documents the four cloned reference repositories inspected prior to designing **LokSuno O8 — Officer Workload Distribution**, recording exact source files and reuse decisions.
+
+Root reference path: `D:/DEKSTOP_/PROJECT/Hackfusion_4/HackFusion-Reference-Audit`
+
+| Reference Repository | Inspected Files | Pattern Studied | Reused / Adapted in LokSuno O8 | Rejected / Not Reused |
+|---|---|---|---|---|
+| **FixMyStreet** (Primary Civic Reporting & Aggregation Reference) | `fixmystreet/perllib/FixMyStreet/Reporting.pm`<br>`fixmystreet/perllib/FixMyStreet/App/Controller/Dashboard.pm` | Body-scoped aggregate reporting (`body`, `wards`, `category`, `state`, `start_date`, `end_date`), explicit non-leaking summary aggregation, and category/state bucketing. | Server-side scoped SQL `GROUP BY` & `COUNT(*) FILTER` aggregations parameterized identically across summary, status, priority, and unassigned breakdowns. | CSV export streaming & body role email tables — replaced by LokSuno typed JSON analytics DTOs and Postgres RLS. |
+| **Sahana Eden** | `eden/modules/s3db/hrm.py` | Separation of staff resource records (`hrm_human_resource`) from operational department workloads and privacy-scoped representation helpers. | Privacy-safe officer display abstraction (`display_label`, scoped `officer_key`) respecting `user_profiles` RLS until Developer B's O2 staff directory is integrated. | Web2py HR competency/shift/salary tables unrelated to grievance queues. |
+| **Claude-Office** | `Claude-Office/src/components/Meters.tsx` | Multi-row resource comparison bars capped cleanly for scannability, exact percentages (`Math.round`), missing-telemetry safe fallback (`est.` / `needs line` honesty badges), and structured tooltips. | Proportional horizontal workload distribution bars, exact `share_of_total_percent` calculations, and explicit data availability honesty banners when directory/SLA telemetry is absent. | Token/burn-rate dollar cost formulas and desk clutter chat notices. |
+| **Agent-Flow** | `agent-flow/web/components/agent-visualizer/shared-ui.tsx` | Clean card header structure and shared visual container wrappers without repeating layout boilerplate. | Shared reusable panel/header composition alongside O7/O13 filter bar & card styles in `OfficerWorkloadDashboard.tsx`. | Floating glassmorphism CSS and canvas click-outside traps. |

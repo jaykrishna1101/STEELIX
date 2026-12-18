@@ -1,0 +1,12 @@
+# O13 Reference Reuse Matrix — Priority Work Queue
+
+This matrix documents the four cloned reference repositories inspected prior to designing **LokSuno O13 — Priority Work Queue and Deterministic Case Prioritisation**, recording exact source files and reuse decisions.
+
+Root reference path: `D:/DEKSTOP_/PROJECT/Hackfusion_4/HackFusion-Reference-Audit`
+
+| Reference Repository | Inspected Files | Pattern Studied | Reused / Adapted in LokSuno O13 | Rejected / Not Reused |
+|---|---|---|---|---|
+| **Sahana Eden** (Primary Priority Enum & Visual Severity Reference) | `eden/modules/s3db/req.py` (`need_priority_opts`, `need_priority`, `req_priority_opts`) | Explicit bounded enum set (`PRIO1..PRION`) mapped deterministically to severity color badges (`red`, `amber`, `green`, `blue`) and restricted via `IS_IN_SET`. | Bounded canonical priority tier ranking (`CRITICAL=1`, `HIGH=2`, `MEDIUM=3`, `LOW=4`) mapped cleanly to high-contrast visual badges and summary counters without inventing AI scores. | Integer `req_priority` (1–3) replaced by LokSuno's existing SQL constraint (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`). |
+| **FixMyStreet** | `fixmystreet/perllib/FixMyStreet/DB/Result/ResponsePriority.pm`<br>`fixmystreet/perllib/FixMyStreet/App/Controller/Dashboard.pm` | Body-scoped response priority metadata alongside dashboard state/date filters — keeping priority separate from report state and body permissions. | Keeping priority read-only during queue triage and filtering strictly inside verified body/department permissions (`app.staff_assignments`). | Council-configurable free-text `response_priorities` table (LokSuno uses authoritative `category_master.default_priority`). |
+| **Claude-Office** | `Claude-Office/src/taskBoard.ts`<br>`Claude-Office/src/components/TaskBoard.tsx` | Grouping items into fixed ordered status columns (`COLUMNS`), tracking per-group totals (`counts`), and displaying deterministic group headers even when empty. | Priority tier grouping (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`), per-tier server `priority_counts` summary cards, and explicit empty-group handling. | Kanban post-it spatial positioning and session cycling. |
+| **Agent-Flow** | `agent-flow/web/components/agent-visualizer/control-bar.tsx` | Clean severity color mapping helper (`getEventColor`) and non-blocking view controls without mutating backend state. | Centralized priority rank/style mapping helper and clear visual distinction between canonical priority tier badges and optional `sla_due_at` deadlines. | Canvas timeline scrubbing and playback controls. |
