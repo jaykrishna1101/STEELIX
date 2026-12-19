@@ -75,6 +75,7 @@ from app.services import (
     grievance_intake_service,
     receipt_service,
 )
+from app.services.autonomous_intake_pipeline import run_autonomous_post_intake_agents
 from app.services.evidence_service import StorageGateway, get_storage_gateway
 from app.services.service_area_service import ServiceAreaProvider, get_service_area_provider
 
@@ -158,7 +159,9 @@ def submit_grievance(
 
     if was_created:
         background_tasks.add_task(
-            classifier.classify_grievance_after_intake,
+            run_autonomous_post_intake_agents,
+            settings=settings,
+            classifier=classifier,
             actor=citizen,
             grievance_id=detail.id,
             tracking_ref=detail.tracking_ref,
@@ -167,6 +170,7 @@ def submit_grievance(
             broad_taluka=detail.taluka_name,
             broad_locality=payload.locality,
             submitted_category_id=detail.category_id,
+            submitted_department_id=detail.department_id,
             submitted_jurisdiction_id=payload.jurisdiction_id,
             is_sensitive=detail.is_sensitive,
             identity_hiding=detail.identity_hiding,

@@ -183,6 +183,7 @@ class ServerIncidentCandidate(BaseModel):
     broad_locality: str | None = None
     latitude: float | None = None
     longitude: float | None = None
+    postgis_distance_meters: float | None = None
     is_sensitive: bool = False
     sla_due_at: datetime | None = None
     created_at: datetime

@@ -78,6 +78,7 @@ export interface AgentFilledGrievanceDraft {
   referenceNumber?: string
   desiredOutcome?: string
   confirmedRouting: boolean
+  autoSubmit?: boolean
   gpsLocation?: AgentGpsPayload | null
   expectedAttachmentNames?: string[]
   pendingMissingAttachmentNames?: string[]

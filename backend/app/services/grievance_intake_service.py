@@ -569,6 +569,16 @@ def create_grievance_record_in_tx(
     except (psycopg.errors.UndefinedFunction, psycopg.errors.InsufficientPrivilege):
         conn.execute("ROLLBACK TO SAVEPOINT sp_enqueue_classification")
 
+    try:
+        conn.execute("SAVEPOINT sp_auto_assign_officer")
+        conn.execute(
+            "SELECT app.auto_assign_grievance_to_department_officer(%s)",
+            (str(grievance_id),),
+        )
+        conn.execute("RELEASE SAVEPOINT sp_auto_assign_officer")
+    except (psycopg.errors.UndefinedFunction, psycopg.errors.InsufficientPrivilege):
+        conn.execute("ROLLBACK TO SAVEPOINT sp_auto_assign_officer")
+
     return CreatedGrievanceRecord(
         grievance_id=grievance_id,
         tracking_ref=tracking_ref,

@@ -112,6 +112,7 @@ export const NewGrievanceScreen: React.FC<NewGrievanceScreenProps> = ({
   const [detectedAddressText, setDetectedAddressText] = useState<string | null>(null)
   const [dismissedMismatchKey, setDismissedMismatchKey] = useState<string | null>(null)
   const [confirmedRouting, setConfirmedRouting] = useState(false)
+  const pendingAutoSubmitRef = useRef(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [recoverySubmission, setRecoverySubmission] = useState<{
     created: GrievanceDetail
@@ -473,6 +474,17 @@ export const NewGrievanceScreen: React.FC<NewGrievanceScreenProps> = ({
         setActiveStep(2)
       } else {
         setActiveStep(1)
+      }
+
+      if (
+        draft.autoSubmit &&
+        step1Complete &&
+        step2Complete &&
+        Boolean(resolvedCategoryId) &&
+        draft.confirmedRouting &&
+        (!draft.pendingMissingAttachmentNames || draft.pendingMissingAttachmentNames.length === 0)
+      ) {
+        pendingAutoSubmitRef.current = true
       }
 
       if (draft.gpsLocation) {
@@ -874,8 +886,7 @@ export const NewGrievanceScreen: React.FC<NewGrievanceScreenProps> = ({
     })
   }
 
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault()
+  const submitCurrentGrievance = async () => {
     if (isSubmitting) return
     setErrorMessage(null)
     setInvalidField(null)
@@ -999,6 +1010,30 @@ export const NewGrievanceScreen: React.FC<NewGrievanceScreenProps> = ({
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  useEffect(() => {
+    if (!pendingAutoSubmitRef.current || isSubmitting) return
+    if (
+      !confirmedRouting ||
+      !selectedEntry ||
+      title.trim().length < 5 ||
+      description.trim().length < 15 ||
+      !jurisdictionId ||
+      locality.trim().length < 2
+    ) {
+      return
+    }
+    pendingAutoSubmitRef.current = false
+    const timer = window.setTimeout(() => {
+      void submitCurrentGrievance()
+    }, 0)
+    return () => window.clearTimeout(timer)
+  })
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    await submitCurrentGrievance()
   }
 
   const handleRetryFailedAttachments = async () => {
