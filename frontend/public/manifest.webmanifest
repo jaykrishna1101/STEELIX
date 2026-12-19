@@ -1,0 +1,8 @@
+{
+  "name": "LokSuno Citizen & Field Portal",
+  "short_name": "LokSuno",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8"
+}

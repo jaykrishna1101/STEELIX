@@ -1,0 +1,374 @@
+@import "tailwindcss";
+
+/*
+ * LokSuno Unified Design System Tokens (DESIGN.md)
+ * Supports three cohesive appearances via `html[data-theme]`:
+ *   - "staff" (default / Linear Neutral): crisp neutral operational workspace
+ *   - "citizen" (Civic Modern): warm paper canvas for public & citizen tasks
+ *   - "graphite" (Dark Graphite): low-glare dark workspace surfaces
+ *
+ * Legacy `--ls-*` variables map cleanly onto the same semantic system so
+ * existing portals stay cohesive with zero parallel theme definitions.
+ */
+:root,
+html[data-theme="staff"] {
+  color-scheme: light;
+
+  /* Core Surfaces & Neutrals (Linear Neutral — DESIGN.md §2.1) */
+  --ls-canvas: #ffffff;
+  --ls-surface: #ffffff;
+  --ls-surface-subtle: #f5f6f7;
+  --ls-hover: #eef0f2;
+  --ls-selected: #e5ecef;
+  --ls-ink: #232429;
+  --ls-ink-secondary: #4b5563;
+  --ls-muted: #646c77;
+  --ls-divider: #e2e5e8;
+  --ls-border-strong: #87939d;
+
+  /* Brand & Action Roles (Civic Teal Accent) */
+  --ls-brand: #24586d;
+  --ls-brand-hover: #1c4759;
+  --ls-on-brand: #ffffff;
+  --ls-focus-ring: #24586d;
+
+  /* Semantic State Tokens (Light, WCAG >= 4.5:1 text / >= 3:1 boundary) */
+  --ls-state-neutral-fg: #4b5563;
+  --ls-state-neutral-bg: #f0f2f4;
+  --ls-state-neutral-border: #cfd5dc;
+
+  --ls-state-info-fg: #24586d;
+  --ls-state-info-bg: #e8f2f5;
+  --ls-state-info-border: #b3d2dc;
+
+  --ls-state-success-fg: #206444;
+  --ls-state-success-bg: #e8f4ec;
+  --ls-state-success-border: #aed8be;
+
+  --ls-state-warning-fg: #8a5415;
+  --ls-state-warning-bg: #fff3dc;
+  --ls-state-warning-border: #e9cc92;
+
+  --ls-state-danger-fg: #a52a32;
+  --ls-state-danger-bg: #fcebed;
+  --ls-state-danger-border: #edb4ba;
+
+  /* Legacy Variable Compatibility Aliases */
+  --ls-surface-paper: var(--ls-surface-subtle);
+  --ls-border: var(--ls-divider);
+  --ls-brand-900: var(--ls-ink);
+  --ls-brand-800: #24586d;
+  --ls-brand-700: #1c4759;
+  --ls-brand-600: #24586d;
+  --ls-brand-100: var(--ls-selected);
+  --ls-brand-50: var(--ls-hover);
+  --ls-warning: var(--ls-state-warning-fg);
+  --ls-danger: var(--ls-state-danger-fg);
+  --ls-info: var(--ls-state-info-fg);
+  --ls-accent-gold: #8a5415;
+
+  /* Typography */
+  --ls-font-sans: "Inter", "Inter Tight", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Nirmala UI", "Noto Sans Devanagari", "Kohinoor Devanagari", sans-serif;
+  --ls-font-serif: "Newsreader", Georgia, "Noto Serif", "Noto Serif Devanagari", "Times New Roman", serif;
+  --ls-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  /* 4px Spacing Scale */
+  --ls-space-1: 4px;
+  --ls-space-2: 8px;
+  --ls-space-3: 12px;
+  --ls-space-4: 16px;
+  --ls-space-5: 20px;
+  --ls-space-6: 24px;
+  --ls-space-8: 32px;
+  --ls-space-10: 40px;
+  --ls-space-12: 48px;
+  --ls-space-16: 64px;
+
+  /* Geometry & Radii */
+  --ls-radius-control: 6px;
+  --ls-radius-panel: 8px;
+  --ls-radius-dialog: 12px;
+  --ls-radius-full: 9999px;
+
+  /* Elevation & Outlines */
+  --ls-shadow-none: none;
+  --ls-shadow-popover: 0 8px 24px -4px rgb(15 23 42 / 0.1), 0 0 0 1px var(--ls-divider);
+  --ls-shadow-dialog: 0 20px 44px -8px rgb(15 23 42 / 0.18), 0 0 0 1px var(--ls-divider);
+
+  /* Motion */
+  --ls-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ls-duration-hover: 100ms;
+  --ls-duration-menu: 120ms;
+  --ls-duration-dialog: 150ms;
+  --ls-duration-sidebar: 180ms;
+  --ls-duration-panel: 200ms;
+
+  background-color: var(--ls-canvas);
+  color: var(--ls-ink);
+  font-family: var(--ls-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Civic Modern Light Appearance (Public & Citizen) */
+html[data-theme="citizen"] {
+  color-scheme: light;
+  --ls-canvas: #fdfcf9;
+  --ls-surface: #ffffff;
+  --ls-surface-subtle: #f0f3f1;
+  --ls-hover: #e9efed;
+  --ls-selected: #dce8e5;
+  --ls-ink: #172d3b;
+  --ls-ink-secondary: #465d63;
+  --ls-muted: #56696e;
+  --ls-divider: #dde2df;
+  --ls-border-strong: #809297;
+  --ls-brand: #24586d;
+  --ls-brand-hover: #1c4759;
+  --ls-on-brand: #ffffff;
+  --ls-focus-ring: #24586d;
+}
+
+/* Graphite Dark Appearance (Optional Low-Glare Operational Theme) */
+html[data-theme="graphite"] {
+  color-scheme: dark;
+  --ls-canvas: #17191c;
+  --ls-surface: #1e2125;
+  --ls-surface-subtle: #22262b;
+  --ls-hover: #2b3036;
+  --ls-selected: #303f46;
+  --ls-ink: #f0f2f4;
+  --ls-ink-secondary: #b9c1c8;
+  --ls-muted: #a0aab4;
+  --ls-divider: #343a41;
+  --ls-border-strong: #77848e;
+  --ls-brand: #8ac7d7;
+  --ls-brand-hover: #a3dde8;
+  --ls-on-brand: #15272e;
+  --ls-focus-ring: #a3dde8;
+
+  /* Dark Semantic States */
+  --ls-state-neutral-fg: #c4cbd2;
+  --ls-state-neutral-bg: #2c3137;
+  --ls-state-neutral-border: #49515b;
+
+  --ls-state-info-fg: #9ad1e1;
+  --ls-state-info-bg: #213640;
+  --ls-state-info-border: #385a68;
+
+  --ls-state-success-fg: #8ed7aa;
+  --ls-state-success-bg: #20372b;
+  --ls-state-success-border: #345c46;
+
+  --ls-state-warning-fg: #f4ce83;
+  --ls-state-warning-bg: #3c3020;
+  --ls-state-warning-border: #664f2d;
+
+  --ls-state-danger-fg: #ffadb4;
+  --ls-state-danger-bg: #41282d;
+  --ls-state-danger-border: #703d46;
+
+  --ls-shadow-popover: 0 12px 28px -6px rgb(0 0 0 / 0.45), 0 0 0 1px var(--ls-divider);
+  --ls-shadow-dialog: 0 24px 52px -8px rgb(0 0 0 / 0.6), 0 0 0 1px var(--ls-divider);
+}
+
+/* Text-size scaling (adapts rem proportions cleanly across English, Hindi, and Marathi) */
+html[data-text-size="small"] {
+  font-size: 14px;
+}
+
+html[data-text-size="normal"] {
+  font-size: 16px;
+}
+
+html[data-text-size="large"] {
+  font-size: 18px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--ls-canvas);
+  color: var(--ls-ink);
+  font-family: var(--ls-font-sans);
+  top: 0 !important;
+  overflow-x: clip;
+}
+
+/* Tabular figures for tracking IDs, counts, timestamps, and metrics */
+.ls-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial civic serif reserved for intentional display headings */
+.ls-serif {
+  font-family: var(--ls-font-serif);
+}
+
+/* Clear, unmistakable keyboard focus indicators not obscured by sticky bars */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ls-focus-ring);
+  outline-offset: 2px;
+}
+
+:where(h1, h2, h3, [id], button, input, select, textarea, a) {
+  scroll-margin-top: 5rem;
+}
+
+/* Reduced motion: respect system setting and explicit user override */
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) *,
+  html:not([data-reduced-motion="false"]) *::before,
+  html:not([data-reduced-motion="false"]) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* High contrast mode: strong foreground/background, crisp boundaries, prominent focus */
+html[data-high-contrast="true"] {
+  --ls-canvas: #ffffff;
+  --ls-surface: #ffffff;
+  --ls-surface-subtle: #ffffff;
+  --ls-hover: #f0f2f4;
+  --ls-selected: #000000;
+  --ls-ink: #000000;
+  --ls-ink-secondary: #000000;
+  --ls-muted: #111827;
+  --ls-divider: #000000;
+  --ls-border-strong: #000000;
+  --ls-focus-ring: #000000;
+}
+
+html[data-high-contrast="true"] body {
+  background-color: #ffffff;
+  color: #000000;
+}
+
+html[data-high-contrast="true"] .bg-slate-50,
+html[data-high-contrast="true"] .bg-white,
+html[data-high-contrast="true"] .bg-\[var\(--ls-canvas\)\],
+html[data-high-contrast="true"] .bg-\[var\(--ls-surface\)\],
+html[data-high-contrast="true"] .bg-\[var\(--ls-surface-subtle\)\],
+html[data-high-contrast="true"] .bg-\[var\(--ls-surface-paper\)\] {
+  background-color: #ffffff !important;
+}
+
+html[data-high-contrast="true"] .text-slate-900,
+html[data-high-contrast="true"] .text-slate-800,
+html[data-high-contrast="true"] .text-slate-700,
+html[data-high-contrast="true"] .text-slate-600,
+html[data-high-contrast="true"] .text-slate-500,
+html[data-high-contrast="true"] .text-\[var\(--ls-ink\)\],
+html[data-high-contrast="true"] .text-\[var\(--ls-ink-secondary\)\],
+html[data-high-contrast="true"] .text-\[var\(--ls-muted\)\] {
+  color: #000000 !important;
+}
+
+html[data-high-contrast="true"] .text-blue-700,
+html[data-high-contrast="true"] .text-blue-800,
+html[data-high-contrast="true"] .text-emerald-700,
+html[data-high-contrast="true"] .text-emerald-800,
+html[data-high-contrast="true"] .text-\[var\(--ls-brand\)\],
+html[data-high-contrast="true"] .text-\[var\(--ls-brand-800\)\],
+html[data-high-contrast="true"] .text-\[var\(--ls-brand-700\)\] {
+  color: #000080 !important;
+  text-decoration: underline;
+}
+
+html[data-high-contrast="true"] .border-slate-100,
+html[data-high-contrast="true"] .border-slate-200,
+html[data-high-contrast="true"] .border-slate-300,
+html[data-high-contrast="true"] .border-\[var\(--ls-divider\)\],
+html[data-high-contrast="true"] .border-\[var\(--ls-border\)\] {
+  border-color: #000000 !important;
+  border-width: 2px !important;
+}
+
+html[data-high-contrast="true"] header {
+  border-bottom: 2px solid #000000 !important;
+}
+
+html[data-high-contrast="true"] input,
+html[data-high-contrast="true"] select,
+html[data-high-contrast="true"] textarea {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+html[data-high-contrast="true"] button.bg-blue-700,
+html[data-high-contrast="true"] button.bg-\[var\(--ls-brand\)\],
+html[data-high-contrast="true"] button.bg-\[var\(--ls-brand-800\)\],
+html[data-high-contrast="true"] a.bg-\[var\(--ls-brand-800\)\],
+html[data-high-contrast="true"] [aria-selected="true"],
+html[data-high-contrast="true"] [aria-current="page"],
+html[data-high-contrast="true"] button[aria-current="page"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+  text-decoration: none !important;
+}
+
+html[data-high-contrast="true"] .loksuno-status-pill {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  font-weight: 700 !important;
+}
+
+html[data-high-contrast="true"] .bg-red-50 {
+  background-color: #ffffff !important;
+  border: 2px solid #7f1d1d !important;
+  color: #7f1d1d !important;
+}
+
+html[data-high-contrast="true"] .bg-emerald-50 {
+  background-color: #ffffff !important;
+  border: 2px solid #064e3b !important;
+  color: #064e3b !important;
+}
+
+html[data-high-contrast="true"] .bg-amber-50 {
+  background-color: #ffffff !important;
+  border: 2px solid #78350f !important;
+  color: #000000 !important;
+}
+
+html[data-high-contrast="true"] :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #000000 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 5px #facc15 !important;
+}
+
+.goog-te-banner-frame.skiptranslate,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.goog-te-gadget-icon {
+  display: none !important;
+}
+
+/*
+ * Quiet workspace canvas background (DESIGN.md §1): replaces decorative isometric texture
+ * with calm tinted canvas while preserving the `.ls-workspace-pattern-bg` hook.
+ */
+.ls-workspace-pattern-bg {
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  background: var(--ls-canvas);
+}
+
+html[data-high-contrast="true"] .ls-workspace-pattern-bg {
+  background: #ffffff !important;
+}
