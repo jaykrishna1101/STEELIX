@@ -1,0 +1,8 @@
+Third-Party Notice
+
+Portions of `frontend/src/features/department-ai/components/{sections.ts,PromptPreview.tsx,ToolSelectionCard.tsx,ConnectorBindingsPanel.tsx}`
+and `backend/app/features/department_ai/validators.py` are adapted from OpenMausBot / Ylar:
+
+  Copyright 2026 Milind Soni and OpenMausBot contributors
+  Licensed under the Apache License, Version 2.0
+  http://www.apache.org/licenses/LICENSE-2.0
