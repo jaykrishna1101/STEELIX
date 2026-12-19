@@ -102,7 +102,7 @@ def list_department_staff(
                 directory_mode="department_directory",
                 staff=candidates,
             )
-        except errors.UndefinedFunction, errors.InsufficientPrivilege:
+        except (errors.UndefinedFunction, errors.InsufficientPrivilege):
             with conn.cursor() as cur:
                 cur.execute("ROLLBACK TO SAVEPOINT o2_staff_dir")
                 cur.execute(

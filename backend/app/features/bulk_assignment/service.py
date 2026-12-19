@@ -289,7 +289,7 @@ def execute_bulk_assignment(
                             message=f"Assigned ({next_status})",
                         )
                     )
-            except errors.InsufficientPrivilege, AuditPersistenceError:
+            except (errors.InsufficientPrivilege, AuditPersistenceError):
                 with conn.cursor() as cur:
                     cur.execute(f"ROLLBACK TO SAVEPOINT {sp_name}")
                 items.append(

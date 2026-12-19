@@ -9,23 +9,22 @@ from pathlib import Path
 
 from app.features.ai_support.schemas import PrefilledGrievanceDraft
 
-_NANDED_TALUKAS: tuple[str, ...] = (
-    "Ardhapur",
-    "Bhokar",
-    "Biloli",
-    "Degloor",
-    "Dharmabad",
-    "Hadgaon",
-    "Himayatnagar",
-    "Kandhar",
-    "Kinwat",
-    "Loha",
-    "Mahoor",
-    "Mudkhed",
-    "Mukhed",
-    "Naigaon",
-    "Nanded",
-    "Umri",
+_NAGPUR_TALUKAS: tuple[str, ...] = (
+    "Bhiwapur",
+    "Hingna",
+    "Kalmeshwar",
+    "Kamptee",
+    "Katol",
+    "Kuhi",
+    "Mauda",
+    "Nagpur",
+    "Nagpur Rural",
+    "Nagpur Urban",
+    "Narkhed",
+    "Parseoni",
+    "Ramtek",
+    "Saoner",
+    "Umred",
 )
 
 _HOWTO_OR_META_PATTERNS = (
@@ -233,9 +232,9 @@ def match_category_for_issue(
 
 
 def detect_taluka_hint(text: str) -> str:
-    """Detect Nanded district Taluka names if mentioned in citizen text or locality."""
+    """Detect Nagpur district Taluka names if mentioned in citizen text or locality."""
     lower = text.lower()
-    for taluka in _NANDED_TALUKAS:
+    for taluka in _NAGPUR_TALUKAS:
         if taluka.lower() in lower:
             return taluka
     return ""

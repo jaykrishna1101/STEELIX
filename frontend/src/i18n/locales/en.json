@@ -284,7 +284,7 @@
     "geocoding": {
       "searchHeading": "Or find a place by address / landmark",
       "searchLabel": "Address, street, or landmark",
-      "searchPlaceholder": "e.g. Vazirabad Road, Nanded",
+      "searchPlaceholder": "e.g. Sitabuldi, Nagpur",
       "searchButton": "Search address",
       "searching": "Searching OpenStreetMap addresses...",
       "resultsCount": "{count} matching place(s) found",
@@ -399,7 +399,7 @@
         },
         "taluka_boundaries": {
           "name": "Taluka boundaries",
-          "description": "Verified Nanded taluka administrative boundary polygons from the jurisdictions database."
+          "description": "Verified Nagpur taluka administrative boundary polygons from the jurisdictions database."
         },
         "department_service_areas": {
           "name": "Department service areas",

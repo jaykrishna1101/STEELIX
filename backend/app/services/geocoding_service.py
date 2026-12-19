@@ -199,7 +199,7 @@ def _parse_bounding_box(raw_bbox: Any) -> list[float] | None:
         return None
     try:
         vals = [float(x) for x in raw_bbox]
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         return None
     if not all(math.isfinite(v) for v in vals):
         return None
@@ -215,7 +215,7 @@ def _normalize_nominatim_entry(entry: Any, provider_id: str) -> GeocodingResultI
     try:
         raw_lat = float(entry["lat"])
         raw_lon = float(entry["lon"])
-    except KeyError, TypeError, ValueError:
+    except (KeyError, TypeError, ValueError):
         return None
     if not (math.isfinite(raw_lat) and math.isfinite(raw_lon)):
         return None

@@ -35,7 +35,7 @@ export const DEFAULT_MAP_VIEWPORT: {
   gpsCaptureZoom: number
 } = {
   // Regional map framing fallback only; never persisted as grievance coordinates.
-  fallbackCenter: { lat: 19.1383, lng: 77.321 },
+  fallbackCenter: { lat: 21.1458, lng: 79.0882 },
   fallbackZoom: 12,
   gpsCaptureZoom: 16,
 }

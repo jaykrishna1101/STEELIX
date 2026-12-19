@@ -28,7 +28,7 @@ class KnowledgeDocument:
     source_type: str
     content: str
     authority_rank: int = 80
-    jurisdiction_scope: str = "nanded_municipal"
+    jurisdiction_scope: str = "nagpur_municipal"
     locale: str = "en"
     version: str = "1.0"
     is_approved: bool = True

@@ -45,7 +45,7 @@ export const LokSunoLogo: React.FC<LokSunoLogoProps> = ({
               inverted ? 'text-white/75' : 'text-[var(--ls-muted)]'
             }`}
           >
-            Nanded Municipal Corporation
+            Nagpur Municipal Corporation
           </span>
         </div>
       )}

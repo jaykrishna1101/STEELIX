@@ -89,7 +89,7 @@ def log_disclosure_audit(
             )
             cur.execute("RELEASE SAVEPOINT p4_audit_sp;")
             return "persisted"
-        except errors.UndefinedTable, errors.UndefinedColumn:
+        except (errors.UndefinedTable, errors.UndefinedColumn):
             cur.execute("ROLLBACK TO SAVEPOINT p4_audit_sp;")
             return "migration_pending"
         except errors.InsufficientPrivilege as exc:
@@ -133,8 +133,8 @@ def _project_anonymised_grievance_with_audit(
                     g.status,
                     g.priority,
                     COALESCE(c.category_name, 'General Civic Issue'),
-                    COALESCE(g.broad_locality, 'Nanded Urban'),
-                    COALESCE(g.broad_taluka, 'Nanded'),
+                    COALESCE(g.broad_locality, 'Nagpur Urban'),
+                    COALESCE(g.broad_taluka, 'Nagpur'),
                     g.is_sensitive,
                     g.identity_hiding,
                     g.created_at,

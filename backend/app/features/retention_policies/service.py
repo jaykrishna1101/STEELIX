@@ -100,7 +100,7 @@ def _sync_lifecycle_hold_flag(
                 (grievance_id,),
             )
         cur.execute("RELEASE SAVEPOINT p8_lifecycle_hold_sp;")  # type: ignore[attr-defined]
-    except errors.UndefinedTable, errors.UndefinedColumn:
+    except (errors.UndefinedTable, errors.UndefinedColumn):
         cur.execute("ROLLBACK TO SAVEPOINT p8_lifecycle_hold_sp;")  # type: ignore[attr-defined]
 
 
@@ -315,7 +315,7 @@ def execute_retention_policy(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail=_RETENTION_AUTH_DETAIL,
                 ) from exc
-            except errors.UndefinedTable, errors.UndefinedColumn:
+            except (errors.UndefinedTable, errors.UndefinedColumn):
                 cur.execute("ROLLBACK TO SAVEPOINT p8_exec_sp;")
                 archived_count = 0
                 held_count = 0

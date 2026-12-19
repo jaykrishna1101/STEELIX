@@ -173,7 +173,7 @@ def list_escalations(
             for item in candidates:
                 expected_key = f"{item.grievance_id}:{item.trigger_kind}:{date_key}"
                 item.already_notified = expected_key in keys
-        except errors.UndefinedTable, errors.InsufficientPrivilege:
+        except (errors.UndefinedTable, errors.InsufficientPrivilege):
             with conn.cursor() as cur:
                 cur.execute("ROLLBACK TO SAVEPOINT o10_check_escalations")
             evaluation_mode = "computed_migration_pending"
@@ -232,7 +232,7 @@ def evaluate_and_emit_escalations(
                 else:
                     newly_escalated += 1
                     item.already_notified = True
-            except errors.UndefinedFunction, errors.UndefinedTable, errors.InsufficientPrivilege:
+            except (errors.UndefinedFunction, errors.UndefinedTable, errors.InsufficientPrivilege):
                 with conn.cursor() as cur:
                     cur.execute("ROLLBACK TO SAVEPOINT o10_emit_esc")
                 mode = "dry_run_migration_pending"

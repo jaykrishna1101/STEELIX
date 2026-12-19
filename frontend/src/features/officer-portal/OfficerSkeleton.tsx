@@ -65,7 +65,7 @@ export function OfficerShellSkeleton({
                 OFFICER WORKSPACE
               </p>
               <p className="mt-0.5 text-[11px] text-[var(--ls-muted)]">
-                Nanded Municipal Corporation
+                Nagpur Municipal Corporation
               </p>
             </div>
             <nav className="space-y-1 text-sm font-medium">

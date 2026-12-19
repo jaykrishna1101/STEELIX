@@ -284,7 +284,7 @@
     "geocoding": {
       "searchHeading": "किंवा पत्ता / ओळखीच्या ठिकाणावरून शोधा",
       "searchLabel": "पत्ता, रस्ता किंवा प्रसिद्ध ठिकाण",
-      "searchPlaceholder": "उदा. वझिराबाद रोड, नांदेड",
+      "searchPlaceholder": "उदा. सीताबर्डी, नागपूर",
       "searchButton": "पत्ता शोधा",
       "searching": "OpenStreetMap वर पत्ता शोधत आहे...",
       "resultsCount": "{count} जुळणारी ठिकाणे सापडली",
@@ -399,7 +399,7 @@
         },
         "taluka_boundaries": {
           "name": "तालुका सीमा",
-          "description": "अधिकारक्षेत्र डेटाबेसमधील सत्यापित नांदेड तालुका सीमा."
+          "description": "अधिकारक्षेत्र डेटाबेसमधील सत्यापित नागपूर तालुका सीमा."
         },
         "department_service_areas": {
           "name": "विभाग सेवा क्षेत्रे",

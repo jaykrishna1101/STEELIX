@@ -60,7 +60,7 @@ async def _interactive_loop(jwt_token: str | None) -> None:
     while True:
         try:
             user_input = input("Citizen> ").strip()
-        except EOFError, KeyboardInterrupt:
+        except (EOFError, KeyboardInterrupt):
             print("\nSession ended.")
             break
         if not user_input:

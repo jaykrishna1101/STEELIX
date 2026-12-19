@@ -182,7 +182,7 @@ class ClassifierModelOutput(BaseModel):
             return None
         try:
             num = float(v)
-        except TypeError, ValueError:
+        except (TypeError, ValueError):
             return None
         if not math.isfinite(num) or num < 0.0 or num > 1.0:
             return None

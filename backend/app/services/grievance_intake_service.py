@@ -566,7 +566,7 @@ def create_grievance_record_in_tx(
             (str(grievance_id), f"classify:{grievance_id}:v1"),
         )
         conn.execute("RELEASE SAVEPOINT sp_enqueue_classification")
-    except psycopg.errors.UndefinedFunction, psycopg.errors.InsufficientPrivilege:
+    except (psycopg.errors.UndefinedFunction, psycopg.errors.InsufficientPrivilege):
         conn.execute("ROLLBACK TO SAVEPOINT sp_enqueue_classification")
 
     return CreatedGrievanceRecord(

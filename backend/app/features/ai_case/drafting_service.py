@@ -343,10 +343,10 @@ def submit_draft_with_explicit_confirmation(
         confirmation.locality
         or draft.location.broad_locality
         or draft.location.address_text
-        or "Nanded"
+        or "Nagpur"
     ).strip()[:200]
     if len(locality) < 2:
-        locality = "Nanded"
+        locality = "Nagpur"
 
     chosen_incident_date = confirmation.incident_date or draft.incident_date
     chosen_incident_duration = confirmation.incident_duration or draft.incident_duration
@@ -476,7 +476,7 @@ def submit_draft_with_explicit_confirmation(
             actor_kind="citizen",
             category=category,
             jurisdiction_id=jurisdiction_id,
-            taluka_name=taluka_name or "Nanded",
+            taluka_name=taluka_name or "Nagpur",
             title=draft.title,
             description=draft.description,
             locality=locality,

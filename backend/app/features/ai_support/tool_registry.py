@@ -596,7 +596,7 @@ def build_default_tool_specs(
             name="lookup_grievance_categories",
             description=(
                 "Lookup official grievance categories, subcategories, responsible departments, "
-                "and target SLAs from the Nanded LokSuno database catalog."
+                "and target SLAs from the Nagpur LokSuno database catalog."
             ),
             input_schema=CatalogLookupInput,
             requires_auth=False,

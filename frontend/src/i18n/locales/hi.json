@@ -284,7 +284,7 @@
     "geocoding": {
       "searchHeading": "या पता / स्थल से स्थान खोजें",
       "searchLabel": "पता, सड़क या प्रमुख स्थल",
-      "searchPlaceholder": "उदा. वज़ीराबाद रोड, नांदेड",
+      "searchPlaceholder": "उदा. सीताबर्डी, नागपुर",
       "searchButton": "पता खोजें",
       "searching": "OpenStreetMap पर पता खोजा जा रहा है...",
       "resultsCount": "{count} मिलते-जुलते स्थान मिले",
@@ -399,7 +399,7 @@
         },
         "taluka_boundaries": {
           "name": "तालुका सीमाएँ",
-          "description": "क्षेत्राधिकार डेटाबेस से सत्यापित नांदेड़ तालुका सीमा पॉलीगॉन।"
+          "description": "क्षेत्राधिकार डेटाबेस से सत्यापित नागपुर तालुका सीमा पॉलीगॉन।"
         },
         "department_service_areas": {
           "name": "विभाग सेवा क्षेत्र",

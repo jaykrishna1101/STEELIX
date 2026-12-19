@@ -135,7 +135,7 @@ class CitizenProfileResponse(BaseModel):
     home_taluka_name: str | None = None
     home_locality: str | None = None
     home_postal_code: str | None = None
-    home_district_name: str = "Nanded"
+    home_district_name: str = "Nagpur"
     home_state_name: str = "Maharashtra"
     created_at: datetime | None = None
     updated_at: datetime | None = None

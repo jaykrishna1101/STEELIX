@@ -334,7 +334,7 @@ class _Phase4WorkRepoMixin:
                 limits = dict(cfg.get("operational_limits") or {})
                 try:
                     max_daily_runs = int(limits.get("max_daily_runs") or 0)
-                except TypeError, ValueError:
+                except (TypeError, ValueError):
                     max_daily_runs = 0
                 if (
                     bool(row[0])

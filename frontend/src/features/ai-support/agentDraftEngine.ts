@@ -335,7 +335,7 @@ export function formatReadableAddressFromReverse(
         if (/^india$/i.test(p)) return false
         if (/^maharashtra$/i.test(p)) return false
         if (/^\d{6}$/.test(p)) return false
-        if (/^nanded district$/i.test(p)) return false
+        if (/^nagpur district$/i.test(p)) return false
         return true
       })
 

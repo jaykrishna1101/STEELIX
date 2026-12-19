@@ -449,7 +449,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                     {workspaceLabel}
                   </p>
                   <p className="mt-0.5 truncate text-[11px] text-[var(--ls-muted)]">
-                    {'Nanded Municipal Corporation'}
+                    {'Nagpur Municipal Corporation'}
                   </p>
                 </div>
               )}

@@ -130,7 +130,7 @@ def _resolve_open311_category_and_jurisdiction(
         ).fetchone()
         conn.execute("RELEASE SAVEPOINT i1_svc_map_sp")
         cat_row = row
-    except errors.UndefinedTable, errors.InsufficientPrivilege:
+    except (errors.UndefinedTable, errors.InsufficientPrivilege):
         conn.execute("ROLLBACK TO SAVEPOINT i1_svc_map_sp")
     except Exception:
         conn.execute("ROLLBACK TO SAVEPOINT i1_svc_map_sp")
@@ -197,7 +197,7 @@ def _resolve_open311_category_and_jurisdiction(
     )
 
     jurisdiction_id: uuid.UUID | None = None
-    taluka_name = "Nanded"
+    taluka_name = "Nagpur"
     addr = (address_string or "").strip()
     if addr:
         j_row = conn.execute(
@@ -246,7 +246,7 @@ def ingest_service_request(
 
     req_uuid = uuid.uuid4()
     tracking_ref = f"311-{req_uuid.hex[:8].upper()}"
-    address = (payload.address_string or "Nanded Civic Jurisdiction").strip()
+    address = (payload.address_string or "Nagpur Civic Jurisdiction").strip()
     title = f"{service.service_name} at {address[:60]}"
     idem_token = payload.idempotency_token.strip()[:100] if payload.idempotency_token else None
     idem_key = f"open311:{idem_token}" if idem_token else None
@@ -361,8 +361,8 @@ def get_service_request_status(
                     g.public_summary,
                     g.status,
                     COALESCE(c.category_name, 'Municipal Service'),
-                    COALESCE(g.broad_locality, 'Nanded'),
-                    COALESCE(d.department_name, 'Nanded Municipal Corporation'),
+                    COALESCE(g.broad_locality, 'Nagpur'),
+                    COALESCE(d.department_name, 'Nagpur Municipal Corporation'),
                     g.created_at,
                     g.updated_at,
                     COALESCE(

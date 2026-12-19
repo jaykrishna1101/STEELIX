@@ -17,8 +17,8 @@ export const Open311AdapterSandbox: React.FC = () => {
   const [selectedService, setSelectedService] = useState<string>('ROAD_POTHOLE')
   const [description, setDescription] = useState<string>('')
   const [address, setAddress] = useState<string>('')
-  const [lat, setLat] = useState<string>('19.1383')
-  const [long, setLong] = useState<string>('77.3210')
+  const [lat, setLat] = useState<string>('21.1458')
+  const [long, setLong] = useState<string>('79.0882')
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
   const [submissionResult, setSubmissionResult] = useState<Open311CreatedResponse | null>(null)
   const [statusLookupId, setStatusLookupId] = useState<string>('')
@@ -174,7 +174,7 @@ export const Open311AdapterSandbox: React.FC = () => {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               className="mt-1 block w-full rounded-md border border-[var(--ls-border)] p-2 text-sm"
-              placeholder="e.g. Station Road, Nanded"
+              placeholder="e.g. Sitabuldi, Nagpur"
             />
           </div>
           <div>

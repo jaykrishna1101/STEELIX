@@ -102,7 +102,7 @@ def _parse_optional_confidence(raw: Any) -> float | None:
         return None
     try:
         val = float(raw)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         return None
     if not math.isfinite(val) or val < 0.0 or val > 1.0:
         return None

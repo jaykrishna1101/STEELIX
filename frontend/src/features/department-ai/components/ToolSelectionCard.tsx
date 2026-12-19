@@ -159,7 +159,7 @@ export function ToolSelectionCard({
                   type="text"
                   value={(current?.scope_patterns ?? []).join(', ')}
                   onChange={(e) => handleScopeChange(tool, e.target.value)}
-                  placeholder="e.g. dept:water, taluka:nanded"
+                  placeholder="e.g. dept:water, taluka:nagpur"
                   className="mt-1 w-full rounded-[var(--ls-radius-control)] border border-[var(--ls-border-strong)] bg-[var(--ls-surface)] px-2.5 py-1.5 font-mono text-xs text-[var(--ls-ink)]"
                 />
               </div>

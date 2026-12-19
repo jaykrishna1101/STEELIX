@@ -178,7 +178,7 @@ const RouteLoadingFallback = () => {
                 {isOfficer ? 'OFFICER WORKSPACE' : 'CITIZEN WORKSPACE'}
               </p>
               <p className="mt-0.5 text-[11px] text-[var(--ls-muted)]">
-                Nanded Municipal Corporation
+                Nagpur Municipal Corporation
               </p>
             </div>
             {isOfficer ? (

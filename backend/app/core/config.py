@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = _DEFAULT_CORS_ORIGINS
 
     # Authoritative deployment geographic metadata (derived district/state scope)
-    deployment_district_name: str = "Nanded"
+    deployment_district_name: str = "Nagpur"
     deployment_state_name: str = "Maharashtra"
 
     # Hosted Supabase & database separation (POC-01 / M1)

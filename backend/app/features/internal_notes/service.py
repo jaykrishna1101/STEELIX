@@ -92,7 +92,7 @@ def list_internal_notes(
                 )
                 rows = cur.fetchall()
                 cur.execute("RELEASE SAVEPOINT o12_notes_read")
-        except errors.UndefinedTable, errors.InsufficientPrivilege:
+        except (errors.UndefinedTable, errors.InsufficientPrivilege):
             with conn.cursor() as cur:
                 cur.execute("ROLLBACK TO SAVEPOINT o12_notes_read")
             return InternalNotesListResponse(

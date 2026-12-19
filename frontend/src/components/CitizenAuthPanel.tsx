@@ -322,7 +322,7 @@ export const CitizenAuthPanel: React.FC<CitizenAuthPanelProps> = ({
         <div className="mx-auto max-w-lg px-4 py-10 space-y-6">
           <div className="text-center space-y-2">
             <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--ls-muted)]">
-              {'— Nanded Municipal Corporation —'}
+              {'— Nagpur Municipal Corporation —'}
             </p>
             <h2 className="ls-serif text-3xl font-bold text-[var(--ls-ink)]">
               {'Citizen Sign In'}

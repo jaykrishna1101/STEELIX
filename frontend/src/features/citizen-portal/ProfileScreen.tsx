@@ -62,7 +62,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   const talukaOptions = jurisdictions.filter((j) => j.jurisdiction_level === 'TALUKA')
   const districtStateSummary = [
-    profile.home_district_name || 'Nanded',
+    profile.home_district_name || 'Nagpur',
     profile.home_state_name || 'Maharashtra',
   ]
     .filter(Boolean)

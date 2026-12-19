@@ -260,7 +260,7 @@ def provision_staff_role(
                 )
                 cur.execute("RELEASE SAVEPOINT p6_prov_sp;")
                 audit_mode = "persisted"
-            except errors.UndefinedTable, errors.UndefinedColumn:
+            except (errors.UndefinedTable, errors.UndefinedColumn):
                 cur.execute("ROLLBACK TO SAVEPOINT p6_prov_sp;")
                 audit_mode = "migration_pending"
             except errors.InsufficientPrivilege as exc:
