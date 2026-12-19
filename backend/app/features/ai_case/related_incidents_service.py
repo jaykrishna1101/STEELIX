@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.core.config import Settings
 from app.core.database import open_rls_transaction
+from app.domain.spatial_distinction import detect_conflicting_spatial_side
 from app.features.ai_case.contracts import (
     CaseDomainToolName,
     RelatedIncidentDetectionResult,
@@ -106,13 +107,16 @@ def _score_candidate(
 
     geo_close = False
     geo_far = False
+    dist_m: float | None = None
     if (
         req.latitude is not None
         and req.longitude is not None
         and cand.latitude is not None
         and cand.longitude is not None
     ):
-        dist_m = _haversine_meters(req.latitude, req.longitude, cand.latitude, cand.longitude)
+        dist_m = round(
+            _haversine_meters(req.latitude, req.longitude, cand.latitude, cand.longitude), 1
+        )
         if dist_m <= 250.0:
             geo_close = True
             score += 0.20
@@ -132,8 +136,23 @@ def _score_candidate(
     if clamped < 0.35:
         return None
 
+    side_conflict = detect_conflicting_spatial_side(
+        f"{req.title} {req.description}",
+        f"{cand.title} {cand.description}",
+    )
+    if geo_close and side_conflict is not None:
+        signals.append("distinct_side_or_spot")
+        signals.append(f"spatial_side_conflict:{side_conflict}")
+
     same_citizen = req.source_citizen_user_id == cand.citizen_user_id
-    if same_citizen and clamped >= 0.55:
+    if geo_close and side_conflict is not None:
+        match_type = RelatedIncidentMatchType.SIMILAR_DIFFERENT_LOCATION
+        explanation = (
+            f"Nearby coordinates ({dist_m} m apart) have distinct directional/side-of-road "
+            f"markers ({side_conflict}); treat as separate incidents and preserve both "
+            "citizen references."
+        )
+    elif same_citizen and clamped >= 0.55:
         match_type = RelatedIncidentMatchType.SAME_CITIZEN_DUPLICATE
         explanation = (
             "Likely duplicate submission by the same citizen with overlapping "

@@ -658,6 +658,13 @@ export const CitizenSupportCompanion: React.FC<CitizenSupportCompanionProps> = (
         ...(flow.referenceNumber ? { referenceNumber: flow.referenceNumber } : {}),
         ...(flow.desiredOutcome ? { desiredOutcome: flow.desiredOutcome } : {}),
         confirmedRouting: true,
+        autoSubmit: Boolean(
+          flow.title.trim() &&
+            flow.description.trim() &&
+            flow.categoryId &&
+            flow.jurisdictionId &&
+            sanitizeLocalityText(flow.locality).trim().length >= 2,
+        ),
         gpsLocation: flow.gpsLocation,
       },
       validFiles,

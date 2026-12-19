@@ -140,19 +140,24 @@ class PostgresIncidentRepository:
             existing_embedding_model=r[18],
             existing_embedding_version=r[19],
             existing_embedding_dimensions=int(r[20]) if r[20] is not None else None,
+            postgis_distance_meters=(float(r[21]) if len(r) > 21 and r[21] is not None else None),
         )
 
-    _CAND_SELECT = """
+    _CAND_SELECT_COLUMNS = """
         SELECT g.id, g.tracking_ref, g.citizen_user_id, g.department_id,
                g.jurisdiction_id, j.name, g.category_id, g.status, g.priority,
-               g.title, COALESCE(gpd.detailed_description, g.public_summary), g.broad_locality,
-               extensions.ST_Y(gpd.exact_location::extensions.geometry),
-               extensions.ST_X(gpd.exact_location::extensions.geometry),
+               g.title, COALESCE(gpd.raw_complaint_text, g.public_summary), g.broad_locality,
+               extensions.ST_Y(gl.exact_point::extensions.geometry),
+               extensions.ST_X(gl.exact_point::extensions.geometry),
                g.is_sensitive, g.sla_due_at, g.created_at,
                sf.text_embedding, sf.embedding_model, sf.embedding_version, sf.embedding_dimensions
+    """
+
+    _CAND_FROM = """
         FROM app.grievances g
         LEFT JOIN app.jurisdictions j ON j.id = g.jurisdiction_id
         LEFT JOIN app.grievance_private_details gpd ON gpd.grievance_id = g.id
+        LEFT JOIN app.grievance_locations gl ON gl.grievance_id = g.id
         LEFT JOIN app.grievance_similarity_features sf ON sf.grievance_id = g.id
     """
 
@@ -177,7 +182,11 @@ class PostgresIncidentRepository:
 
         with open_rls_transaction(actor_user_id, self._settings) as conn:
             src_row = conn.execute(
-                self._CAND_SELECT + f" WHERE {where_ref} LIMIT 1", (ref_param,)
+                self._CAND_SELECT_COLUMNS
+                + ", NULL::double precision"
+                + self._CAND_FROM
+                + f" WHERE {where_ref} LIMIT 1",
+                (ref_param,),
             ).fetchone()
             if not src_row:
                 raise HTTPException(
@@ -211,15 +220,34 @@ class PostgresIncidentRepository:
             params.append(limit)
 
             cand_rows = conn.execute(
-                self._CAND_SELECT
+                self._CAND_SELECT_COLUMNS
+                + """
+                , CASE
+                    WHEN gl.exact_point IS NOT NULL AND src_gl.exact_point IS NOT NULL
+                        THEN extensions.ST_Distance(gl.exact_point, src_gl.exact_point)
+                    ELSE NULL
+                END AS postgis_distance_meters
+                """
+                + self._CAND_FROM
+                + """
+                LEFT JOIN app.grievance_locations src_gl ON src_gl.grievance_id = %s
+                """
                 + f"""
                 WHERE g.id <> %s
                   AND g.department_id = %s
                   {jur_filter}
-                ORDER BY g.created_at DESC
+                ORDER BY
+                    CASE
+                        WHEN gl.exact_point IS NOT NULL
+                             AND src_gl.exact_point IS NOT NULL
+                             AND extensions.ST_DWithin(gl.exact_point, src_gl.exact_point, 500.0)
+                            THEN 0
+                        ELSE 1
+                    END ASC,
+                    g.created_at DESC
                 LIMIT %s
                 """,
-                tuple(params),
+                (str(src.grievance_id), *params),
             ).fetchall()
             candidates = [self._row_to_candidate(r) for r in cand_rows]
             return src, candidates

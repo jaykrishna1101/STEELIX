@@ -8,6 +8,7 @@ from uuid import UUID
 
 from app.core.auth import AuthenticatedCitizen
 from app.core.config import Settings, get_settings
+from app.domain.spatial_distinction import detect_conflicting_spatial_side
 from app.features.ai_case.contracts import RelatedIncidentMatchType
 from app.features.ai_support.knowledge_rag import _tokenize_multilingual
 from app.features.department_ai.cnn_image_evaluator import (
@@ -171,7 +172,9 @@ class DepartmentIncidentMatchingService:
             dist_m: float | None = None
             geo_close = False
             geo_far = False
-            if (
+            if cand.postgis_distance_meters is not None:
+                dist_m = round(cand.postgis_distance_meters, 1)
+            elif (
                 src.latitude is not None
                 and src.longitude is not None
                 and cand.latitude is not None
@@ -180,6 +183,8 @@ class DepartmentIncidentMatchingService:
                 dist_m = round(
                     _haversine_meters(src.latitude, src.longitude, cand.latitude, cand.longitude), 1
                 )
+
+            if dist_m is not None:
                 if dist_m <= 250.0:
                     geo_close = True
                 elif dist_m > 1500.0:
@@ -225,7 +230,22 @@ class DepartmentIncidentMatchingService:
             if clamped < 0.38:
                 continue
 
-            if src.citizen_user_id == cand.citizen_user_id and clamped >= 0.58:
+            side_conflict = detect_conflicting_spatial_side(
+                f"{src.title} {src.description}",
+                f"{cand.title} {cand.description}",
+            )
+            if geo_close and side_conflict is not None:
+                signals.append("distinct_side_or_spot")
+                signals.append(f"spatial_side_conflict:{side_conflict}")
+
+            if geo_close and side_conflict is not None:
+                match_type = RelatedIncidentMatchType.SIMILAR_DIFFERENT_LOCATION
+                explanation = (
+                    f"Nearby coordinates ({dist_m} m apart) have distinct directional/side-of-road "
+                    f"markers ({side_conflict}); treat as separate incidents and preserve both "
+                    "records."
+                )
+            elif src.citizen_user_id == cand.citizen_user_id and clamped >= 0.58:
                 match_type = RelatedIncidentMatchType.SAME_CITIZEN_DUPLICATE
                 explanation = (
                     "Same citizen reported closely matching issue text and category; review for "
