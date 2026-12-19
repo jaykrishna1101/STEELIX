@@ -7,6 +7,8 @@ import type { PrefilledGrievanceDraft } from './supportTypes'
 export interface ConversationSnippet {
   role: 'citizen' | 'assistant'
   content: string
+  grievanceDraft?: PrefilledGrievanceDraft | null
+  draftPromptKind?: string
 }
 
 export interface DetectedLocationResult {
@@ -165,7 +167,14 @@ const CONVERSATIONAL_GREETING_REGEX =
   /^(?:(?:hey|hi|hello|dear|namaste|namaskar)\s*(?:loksuno\s*)?(?:sahayak|सहायक|ai|assistant|bot|sir|madam)?\s*[,!.:-]?\s*)+(?:so\s+|well\s+|actually\s+|please\s+|plz\s+)?/i
 
 export function cleanCitizenIssueStatement(raw: string): string {
-  const strippedMeta = raw.trim().replace(META_PREFIX_REGEX, '').trim()
+  const trimmed = raw.trim()
+  if (
+    /^draft\s+a\s+formal\s+grievance\s+for\s+this\s+civic\s+issue:/i.test(trimmed) ||
+    (/\*\*title:\*\*/i.test(trimmed) && /\*\*description:\*\*/i.test(trimmed))
+  ) {
+    return ''
+  }
+  const strippedMeta = trimmed.replace(META_PREFIX_REGEX, '').trim()
   const strippedGreeting = strippedMeta.replace(CONVERSATIONAL_GREETING_REGEX, '').trim()
   const chosen = strippedGreeting || strippedMeta
   if (!chosen) return ''
@@ -196,12 +205,48 @@ export function looksLikeDraftOfferReply(replyText: string): boolean {
 }
 
 export function extractCitizenIssueText(messages: ConversationSnippet[]): string {
-  const citizenLines = messages
-    .filter((m) => m.role === 'citizen')
-    .map((m) => cleanCitizenIssueStatement(m.content))
-    .filter((text) => text.length >= 4 && !META_CHAT_PATTERNS.some((rx) => rx.test(text)))
+  const pureGreetingRx =
+    /^(hi|hello|hey|namaste|good\s+(?:morning|afternoon|evening)|ok|okay|thanks|thank\s+you)[!.\s]*$/i
+  // Find the boundary of the last completed draft/photo prompt so earlier grievances don't bleed in
+  let startIdx = 0
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const m = messages[i]
+    if (
+      m.role === 'assistant' &&
+      (Boolean(m.grievanceDraft) ||
+        m.draftPromptKind === 'photo_choice' ||
+        m.draftPromptKind === 'upload_photo')
+    ) {
+      startIdx = i + 1
+      break
+    }
+  }
 
-  return citizenLines.join('. ').trim()
+  const extractFromSlice = (slice: ConversationSnippet[]) =>
+    slice
+      .filter((m) => m.role === 'citizen')
+      .map((m) => cleanCitizenIssueStatement(m.content))
+      .filter(
+        (text) =>
+          text.length >= 4 &&
+          !pureGreetingRx.test(text) &&
+          !META_CHAT_PATTERNS.some((rx) => rx.test(text)),
+      )
+
+  const recentLines = extractFromSlice(messages.slice(startIdx))
+  if (recentLines.length > 0) {
+    return recentLines.join('. ').trim()
+  }
+
+  // Fallback: if user clicked "Draft the grievance for me" right after a completed draft,
+  // pick only the latest civic-problem citizen turn rather than joining the entire chat.
+  const allLines = extractFromSlice(messages)
+  for (let i = allLines.length - 1; i >= 0; i -= 1) {
+    if (looksLikeCivicProblem(allLines[i])) {
+      return allLines[i]
+    }
+  }
+  return allLines.length > 0 ? allLines[allLines.length - 1] : ''
 }
 
 export function extractAiDraftFromMessages(messages: ConversationSnippet[]): {
@@ -211,6 +256,15 @@ export function extractAiDraftFromMessages(messages: ConversationSnippet[]): {
 } {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const msg = messages[i]
+    if (
+      msg.role === 'assistant' &&
+      (Boolean(msg.grievanceDraft) ||
+        msg.draftPromptKind === 'photo_choice' ||
+        msg.draftPromptKind === 'upload_photo')
+    ) {
+      // Do not reuse formatted drafts from before a completed draft boundary
+      break
+    }
     if (msg.role !== 'assistant') continue
     const titleMatch = /\*{0,2}Title:\*{0,2}\s*(.+)/i.exec(msg.content)
     const descMatch =
@@ -478,10 +532,23 @@ export function matchCategoryFromCatalog(
     }
   }
 
+  const genericLocationTokens = new Set([
+    'street',
+    'home',
+    'near',
+    'main',
+    'lane',
+    'nagar',
+    'colony',
+    'ward',
+    'area',
+    'chowk',
+    'gate',
+  ])
   const tokens = combined
     .split(/[^\p{L}\p{N}]+/u)
     .map((tok) => tok.trim())
-    .filter((tok) => tok.length >= 3)
+    .filter((tok) => tok.length >= 3 && !genericLocationTokens.has(tok))
 
   let bestItem: CategoryMasterItem | null = null
   let bestScore = -1

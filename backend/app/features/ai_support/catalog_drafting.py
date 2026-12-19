@@ -203,8 +203,25 @@ def lookup_grievance_categories(query: str, limit: int = 5) -> list[dict[str, st
         if any(kw in q for kw in keywords):
             matched_rule_ids.append(cid)
 
+    _generic_loc_tokens = {
+        "street",
+        "home",
+        "near",
+        "main",
+        "lane",
+        "nagar",
+        "colony",
+        "ward",
+        "area",
+        "chowk",
+        "gate",
+    }
     scored: list[tuple[int, dict[str, str]]] = []
-    tokens = [tok for tok in re.split(r"\W+", q) if len(tok) >= 3]
+    tokens = [
+        tok
+        for tok in re.split(r"\W+", q)
+        if len(tok) >= 3 and tok not in _generic_loc_tokens
+    ]
     for row in rows:
         score = 12 if row["category_id"] in matched_rule_ids else 0
         haystack = f"{row['category_name']} {row['subcategory']} {row['department_name']}".lower()
@@ -240,9 +257,22 @@ def detect_taluka_hint(text: str) -> str:
     return ""
 
 
+_INTERNAL_DRAFT_PROMPT_RE = re.compile(
+    r'draft\s+a\s+formal\s+grievance\s+for\s+this\s+civic\s+issue:\s*"([^"]*)"'
+    r'(?:\s*\.?\s*format\s+strictly\s+with\s+.*)?',
+    re.IGNORECASE | re.DOTALL,
+)
+_FORMAT_STRICTLY_RE = re.compile(
+    r"\.?\s*format\s+strictly\s+with\s+\*\*title:\*\*.*$",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
 def strip_conversational_meta(raw_text: str) -> str:
-    """Remove Sahayak greetings and meta-drafting prefixes from raw citizen utterance."""
-    step1 = _META_PREFIX_RE.sub("", raw_text.strip()).strip()
+    """Remove Sahayak greetings, internal prompt wrappers, and meta-drafting prefixes."""
+    unwrapped = _INTERNAL_DRAFT_PROMPT_RE.sub(r"\1", raw_text.strip())
+    unwrapped = _FORMAT_STRICTLY_RE.sub("", unwrapped).strip()
+    step1 = _META_PREFIX_RE.sub("", unwrapped).strip()
     step2 = _GREETING_RE.sub("", step1).strip()
     chosen = step2 or step1
     if not chosen:

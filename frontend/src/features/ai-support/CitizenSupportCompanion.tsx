@@ -1076,7 +1076,7 @@ export const CitizenSupportCompanion: React.FC<CitizenSupportCompanionProps> = (
         setDraftFlow({ ...readyFlow, step: 'asking_photo_choice' })
         return { draftPromptKind: 'photo_choice' }
       }
-      if (outcome.clientAction === 'prefill_grievance_form' || outcome.grievanceDraft.ready_to_prefill) {
+      if (outcome.clientAction === 'prefill_grievance_form') {
         await finalizeAndFillRaiseGrievance(readyFlow)
       }
     }
@@ -1150,10 +1150,19 @@ export const CitizenSupportCompanion: React.FC<CitizenSupportCompanionProps> = (
     seedDraft?: PrefilledGrievanceDraft | null,
   ) => {
     const activeMessages = messagesSnapshot ?? messages
-    const resolvedSeed =
-      seedDraft ??
-      [...activeMessages].reverse().find((m) => Boolean(m.grievanceDraft))?.grievanceDraft ??
-      null
+    // Only reuse a draft from messages if no newer citizen issue appeared after it
+    let latestDraftFromCurrentTurn: PrefilledGrievanceDraft | null = null
+    for (let i = activeMessages.length - 1; i >= 0; i -= 1) {
+      const m = activeMessages[i]
+      if (m.role === 'assistant' && m.grievanceDraft) {
+        latestDraftFromCurrentTurn = m.grievanceDraft
+        break
+      }
+      if (m.role === 'citizen' && looksLikeCivicProblem(m.content)) {
+        break
+      }
+    }
+    const resolvedSeed = seedDraft ?? latestDraftFromCurrentTurn
     const issueText = (issueOverride ?? extractCitizenIssueText(activeMessages)).trim()
     if (!issueText) {
       setDraftFlow({ ...INITIAL_DRAFT_FLOW, step: 'collecting_issue' })
@@ -1254,29 +1263,25 @@ export const CitizenSupportCompanion: React.FC<CitizenSupportCompanionProps> = (
       })
 
       const matchedCategory =
-        (resolvedSeed?.category_id
-          ? categories.find((c) => c.category_id === resolvedSeed.category_id)
+        (seedDraft?.category_id
+          ? categories.find((c) => c.category_id === seedDraft.category_id)
           : undefined) ??
         matchCategoryFromCatalog(issueText, categories, {
-          categoryHint:
-            structured.categoryHint ??
-            resolvedSeed?.subcategory ??
-            resolvedSeed?.category_name ??
-            resolvedSeed?.category_hint,
-          departmentHint: structured.departmentHint ?? resolvedSeed?.department_name,
+          categoryHint: structured.categoryHint ?? seedDraft?.subcategory ?? seedDraft?.category_name,
+          departmentHint: structured.departmentHint ?? seedDraft?.department_name,
         })
 
       advanceDraftWizard({
         step: 'idle',
         title: structured.title,
         description: structured.description,
-        categoryName: matchedCategory?.category_name ?? resolvedSeed?.category_name ?? '',
-        categoryId: matchedCategory?.category_id ?? resolvedSeed?.category_id ?? '',
+        categoryName: matchedCategory?.category_name ?? seedDraft?.category_name ?? '',
+        categoryId: matchedCategory?.category_id ?? seedDraft?.category_id ?? '',
         categoryHint: structured.categoryHint ?? matchedCategory?.subcategory,
         departmentHint:
           structured.departmentHint ??
           matchedCategory?.responsible_department_name ??
-          resolvedSeed?.department_name,
+          seedDraft?.department_name,
         jurisdictionId: resolvedJurisdictionId,
         talukaName: resolvedTalukaName,
         locality,
@@ -1508,8 +1513,11 @@ export const CitizenSupportCompanion: React.FC<CitizenSupportCompanionProps> = (
 
     if (filesToSend.length === 0) {
       if (draftFlow.step === 'collecting_issue') {
-        await runAutoDraftWithIssue(trimmed, snapshot)
-        return
+        if (looksLikeCivicProblem(trimmed)) {
+          await runAutoDraftWithIssue(trimmed, snapshot)
+          return
+        }
+        setDraftFlow(INITIAL_DRAFT_FLOW)
       }
       if (draftFlow.step === 'asking_taluka') {
         const matched = matchJurisdictionFromText(trimmed, draftFlow.jurisdictions)
@@ -1553,16 +1561,8 @@ export const CitizenSupportCompanion: React.FC<CitizenSupportCompanionProps> = (
           await finalizeAndFillRaiseGrievance(draftFlow)
           return
         }
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: nextId('clarify-photo'),
-            role: 'assistant',
-            content: 'Would you like to upload a photo? Please reply Yes or No, or use the buttons below.',
-            draftPromptKind: 'photo_choice',
-          },
-        ])
-        return
+        // User typed a new message/greeting instead of answering Yes/No: exit photo prompt and send normally
+        setDraftFlow(INITIAL_DRAFT_FLOW)
       }
       if (draftFlow.step === 'uploading_photo') {
         if (/\b(done|fill|submit|ready|finish|skip|proceed)\b/i.test(trimmed)) {

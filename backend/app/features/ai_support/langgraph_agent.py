@@ -218,6 +218,78 @@ def _is_count_question(text: str) -> bool:
     return any(p in lower for p in count_phrases) and not any(ov in lower for ov in list_overrides)
 
 
+_NEW_DRAFT_PHRASES: tuple[str, ...] = (
+    "another grievance",
+    "new grievance",
+    "different grievance",
+    "separate grievance",
+    "another complaint",
+    "new complaint",
+    "different complaint",
+    "separate complaint",
+    "file another",
+    "submit another",
+    "draft another",
+    "report another",
+    "एक और शिकायत",
+    "नई शिकायत",
+    "दुसरी तक्रार",
+    "नवीन तक्रार",
+)
+
+
+def _is_explicit_one_shot_draft_request(text: str) -> bool:
+    """Detect explicit formal-draft prompts that expect an immediate draft rather than Q&A."""
+    lower = text.strip().lower()
+    return lower.startswith("draft a formal grievance for this civic issue:") or (
+        "**title:**" in lower and "**description:**" in lower
+    )
+
+
+_EXPLICIT_GRIEVANCE_INTENT_KEYWORDS: tuple[str, ...] = (
+    "grievance",
+    "complaint",
+    "draft",
+    "report",
+    "submit",
+    "file a",
+    "register",
+    "शिकायत",
+    "तक्रार",
+    "दर्ज",
+)
+
+
+def _is_non_grievance_chat_turn(
+    text: str,
+    prev_draft_state: GrievanceDraftProgressState,
+) -> bool:
+    """Return True when the user sent a casual/non-grievance message outside active Q&A."""
+    if prev_draft_state.active:
+        return False
+    if is_civic_problem_text(text):
+        return False
+    lower = text.strip().lower()
+    return not any(kw in lower for kw in _EXPLICIT_GRIEVANCE_INTENT_KEYWORDS)
+
+
+def _is_starting_new_grievance_draft(
+    text: str,
+    prev_draft_state: GrievanceDraftProgressState,
+) -> bool:
+    """Return True when the current message starts a fresh grievance rather than continuing one."""
+    lower = text.strip().lower()
+    if _is_explicit_one_shot_draft_request(text):
+        return True
+    if any(phrase in lower for phrase in _NEW_DRAFT_PHRASES):
+        return True
+    # Previous draft already finished; a new civic problem or draft request starts a fresh draft
+    if prev_draft_state.stage == "ready_to_prefill" and not prev_draft_state.active:
+        if is_civic_problem_text(text) or "draft" in lower:
+            return True
+    return False
+
+
 class SupportTurnGraphState(TypedDict, total=False):
     """Typed LangGraph state for a single conversational support turn."""
 
@@ -485,7 +557,27 @@ class SupportTurnLangGraphRunner:
         )
 
         conv_state = session.conversation_state
-        if conv_state.active_task != "none" or conv_state.draft_state.active:
+        starting_new_draft = _is_starting_new_grievance_draft(
+            payload.content, conv_state.draft_state
+        )
+        non_grievance_turn = _is_non_grievance_chat_turn(
+            payload.content, conv_state.draft_state
+        )
+        if non_grievance_turn:
+            prompt_sections.append(
+                "CONVERSATIONAL TURN: The user sent a casual message or greeting, not a "
+                "grievance report. Respond naturally in their language. Do NOT re-draft or "
+                "re-emit any earlier grievance from chat history; set draft_stage='none', "
+                "client_action='none', and grievance_draft=null."
+            )
+        elif starting_new_draft and (
+            conv_state.active_task != "none" or conv_state.draft_state.stage != "idle"
+        ):
+            prompt_sections.append(
+                "NEW GRIEVANCE DRAFT REQUEST: Treat this turn as a brand-new grievance draft, "
+                "completely independent of any earlier grievance in this conversation."
+            )
+        elif conv_state.active_task != "none" or conv_state.draft_state.active:
             ds = conv_state.draft_state
             facts_text = ", ".join(
                 f"{k}={scrub_personal_data_for_cloud(v) if redact_cloud else v}"
@@ -895,20 +987,27 @@ class SupportTurnLangGraphRunner:
                     )
 
         consulted_nav = any(t.tool_name == "consult_navigation_agent" for t in tool_summaries)
-        has_draft_signal = bool(
-            llm_response.draft_stage != "none"
-            or llm_response.client_action != "none"
-            or llm_response.grievance_draft is not None
-            or intent_id == "support.submission_guidance"
-            or (
-                session.conversation_state.active_task == "grievance_drafting"
-                and intent_id
-                not in {
-                    "support.app_navigation",
-                    "support.personal_grievance_status",
-                    "support.human_handoff",
-                    "support.callback_request",
-                }
+        non_grievance_turn = _is_non_grievance_chat_turn(
+            payload.content, session.conversation_state.draft_state
+        )
+        has_draft_signal = (
+            False
+            if non_grievance_turn
+            else bool(
+                llm_response.draft_stage != "none"
+                or llm_response.client_action != "none"
+                or llm_response.grievance_draft is not None
+                or intent_id == "support.submission_guidance"
+                or (
+                    session.conversation_state.active_task == "grievance_drafting"
+                    and intent_id
+                    not in {
+                        "support.app_navigation",
+                        "support.personal_grievance_status",
+                        "support.human_handoff",
+                        "support.callback_request",
+                    }
+                )
             )
         )
         allow_auto_nav = bool(
@@ -956,7 +1055,14 @@ class SupportTurnLangGraphRunner:
                 )
 
         catalog_snapshot = state.get("catalog_snapshot") or CatalogSnapshot()
-        prev_draft_state = session.conversation_state.draft_state
+        raw_prev_draft_state = session.conversation_state.draft_state
+        starting_new_draft = _is_starting_new_grievance_draft(
+            payload.content, raw_prev_draft_state
+        )
+        prev_draft_state = (
+            GrievanceDraftProgressState() if starting_new_draft else raw_prev_draft_state
+        )
+        explicit_one_shot_draft = _is_explicit_one_shot_draft_request(payload.content)
         merged_facts = dict(prev_draft_state.known_facts)
         for k, v in llm_response.known_facts.items():
             clean_k = str(k).strip()[:64]
@@ -978,10 +1084,22 @@ class SupportTurnLangGraphRunner:
             and payload.client_context.gps_available is False
             and client_action == "request_live_location"
         )
-        if location_perm_requested:
+        if non_grievance_turn:
+            # Never emit or recycle a grievance draft on casual chat turns ("hi", "ok", etc.)
+            grievance_draft = None
+            if client_action in {"prefill_grievance_form", "prompt_evidence_upload"}:
+                client_action = "none"
+        elif location_perm_requested:
             # Wait cleanly for user's browser Accept/Reject prompt before producing draft
             client_action = "request_live_location"
             grievance_draft = None
+        elif explicit_one_shot_draft:
+            if grievance_draft is None:
+                grievance_draft = _synthesize_grievance_draft(payload.content)
+            if grievance_draft is not None:
+                grievance_draft = grievance_draft.model_copy(update={"ready_to_prefill": True})
+                if client_action == "none":
+                    client_action = "prefill_grievance_form"
         elif llm_response.draft_stage == "gathering_info" or (
             has_draft_signal and llm_response.clarification_needed
         ):
@@ -995,7 +1113,20 @@ class SupportTurnLangGraphRunner:
             if grievance_draft is not None:
                 grievance_draft = grievance_draft.model_copy(update={"ready_to_prefill": True})
                 if client_action == "none":
-                    client_action = "prefill_grievance_form"
+                    batch = state.get("attachment_batch")
+                    has_evidence_already = bool(
+                        (batch is not None and batch.attachments)
+                        or session.conversation_state.session_attachments
+                        or (
+                            payload.client_context is not None
+                            and payload.client_context.has_staged_evidence
+                        )
+                    )
+                    client_action = (
+                        "prefill_grievance_form"
+                        if has_evidence_already
+                        else "prompt_evidence_upload"
+                    )
         elif grievance_draft is None and (
             intent_id == "support.submission_guidance"
             or (
@@ -1025,11 +1156,15 @@ class SupportTurnLangGraphRunner:
             if prior_updates:
                 grievance_draft = grievance_draft.model_copy(update=prior_updates)
 
-            user_history_parts = [
-                str(m.get("content") or "")
-                for m in state.get("outbound_context", [])
-                if m.get("role") == "user" and m.get("content")
-            ]
+            user_history_parts = (
+                []
+                if starting_new_draft
+                else [
+                    str(m.get("content") or "")
+                    for m in state.get("outbound_context", [])
+                    if m.get("role") == "user" and m.get("content")
+                ]
+            )
             user_history_parts.append(payload.content)
             facts_part = "; ".join(f"{k}: {v}" for k, v in merged_facts.items())
             if facts_part:

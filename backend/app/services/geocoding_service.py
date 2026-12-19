@@ -345,6 +345,8 @@ class NominatimGeocodingProvider:
             "addressdetails": 1,
             "limit": max(1, min(limit, 8)),
             "countrycodes": "in",
+            "viewbox": "78.25,21.75,79.75,20.55",
+            "bounded": 1,
             "email": self._contact_email,
         }
         payload = self._request_json("/search", params, language)

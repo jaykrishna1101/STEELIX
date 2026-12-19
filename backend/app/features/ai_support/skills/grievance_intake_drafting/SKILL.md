@@ -42,6 +42,9 @@ On every turn:
    - **Jurisdiction Scope:** The seeded Taluka catalog covers the **Nagpur District** talukas. If live GPS detects a city/district outside Nagpur District, state that honestly and keep `locality` accurate to their real GPS address rather than silently claiming it belongs to Nagpur.
    - **STRICT RULE:** NEVER put placeholder strings like `"Current GPS Location"`, `"GPS Location"`, `"My Location"`, or `"Unknown"` in `locality`.
 5. **When GPS/saved location resolves some fields automatically**, check what (if anything) is still missing; if everything essential is now covered, finalize immediately!
+6. **Multiple grievances in the same chat & explicit draft requests:**
+   - If the citizen asks to draft **another / a new grievance** in the same conversation, treat it as a completely fresh draft and do NOT reuse facts, location, or description from an earlier grievance.
+   - If the citizen explicitly asks for an immediate formal draft (for example `"Draft a formal grievance for this civic issue: ..."` or `"draft a grievance for me, ..."`), set `draft_stage = "ready_to_prefill"` with `grievance_draft` populated right away (leaving unstated optional fields like `reference_number` as `""` and `incident_date` as `null`), and include any requested formatting such as `**Title:**`, `**Description:**`, and `**Suggested Department:**` in `reply`.
 
 ## Output Rules During Q&A vs Completion
 - While gathering missing details:

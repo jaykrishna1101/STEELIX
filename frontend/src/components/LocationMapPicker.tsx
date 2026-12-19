@@ -18,7 +18,7 @@ import {
 } from 'react-leaflet'
 import { getHeatmapCellStyle, gridSizeDegreesToRadiusMetres } from '../features/location/heatmap-utils'
 import type { Coordinates } from '../features/location/location-types'
-import { ACTIVE_TILE_PROVIDER, DEFAULT_MAP_VIEWPORT } from '../features/location/map-config'
+import { ACTIVE_TILE_PROVIDER, DEFAULT_MAP_VIEWPORT, NAGPUR_DISTRICT_BOUNDS } from '../features/location/map-config'
 import {
   applyServerLayerAvailability,
   createInitialMapLayers,
@@ -449,6 +449,12 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
         <MapContainer
           center={[pinCoords.lat, pinCoords.lng]}
           zoom={searchRadiusMetres || areaSelectionEnabled ? 14 : DEFAULT_MAP_VIEWPORT.gpsCaptureZoom}
+          minZoom={ACTIVE_TILE_PROVIDER.minZoom}
+          maxBounds={[
+            [NAGPUR_DISTRICT_BOUNDS.south, NAGPUR_DISTRICT_BOUNDS.west],
+            [NAGPUR_DISTRICT_BOUNDS.north, NAGPUR_DISTRICT_BOUNDS.east],
+          ]}
+          maxBoundsViscosity={1.0}
           scrollWheelZoom={true}
           className="h-64 w-full sm:h-72"
         >
