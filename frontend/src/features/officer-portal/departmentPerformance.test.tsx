@@ -246,9 +246,8 @@ describe('DepartmentPerformanceDashboard (O15)', () => {
     expect((await screen.findAllByText('Water Supply Department')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Roads & Transport Department').length).toBeGreaterThan(0)
 
-    // Unavailable SLA notice (O5 dependency)
-    expect(screen.getByText(/Working-day SLA compliance \(O5 pending\)/i)).toBeTruthy()
-    expect(screen.getByText('Unavailable')).toBeTruthy()
+    // Working-day SLA pending banner is not rendered
+    expect(screen.queryByText(/Working-day SLA compliance \(O5 pending\)/i)).toBeNull()
 
     // Synthetic historical baseline is separated & tagged SYNTHETIC_DEMO
     expect(screen.getByText('SYNTHETIC_DEMO')).toBeTruthy()

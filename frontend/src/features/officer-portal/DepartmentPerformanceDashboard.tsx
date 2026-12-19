@@ -531,27 +531,6 @@ export const DepartmentPerformanceSection: React.FC<DepartmentPerformanceSection
                   </div>
                 </section>
 
-                {/* Unavailable SLA Metrics Banner (O5 Dependency) */}
-                <section
-                  aria-label={t('officerPerformance.slaHeading')}
-                  className="rounded-lg border border-amber-200 bg-amber-50 p-5 shadow-xs"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h2 className="text-sm font-semibold text-amber-950">
-                        {t('officerPerformance.slaHeading')}
-                      </h2>
-                      <p className="mt-1 text-xs text-amber-900">
-                        {data.unavailable_metrics?.[0]?.reason ??
-                          t('officerPerformance.slaUnavailableFallback')}
-                      </p>
-                    </div>
-                    <span className="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs font-medium text-amber-900">
-                      {t('officerPerformance.unavailableBadge')}
-                    </span>
-                  </div>
-                </section>
-
                 {/* Empty State or Comparison Charts & Table */}
                 {data.is_empty ? (
                   <section className="rounded-lg border border-[var(--ls-border)] bg-white p-8 text-center shadow-xs">
