@@ -201,6 +201,11 @@ class PostgresDepartmentAiRepository:
                 """
                 SELECT j.id, j.jurisdiction_code, j.name, j.jurisdiction_level
                 FROM app.jurisdictions j
+                WHERE j.jurisdiction_code = 'DISTRICT-NAGPUR'
+                   OR j.parent_jurisdiction_id = (
+                       SELECT id FROM app.jurisdictions
+                       WHERE jurisdiction_code = 'DISTRICT-NAGPUR' LIMIT 1
+                   )
                 ORDER BY j.name ASC
                 """
             )
@@ -218,6 +223,12 @@ class PostgresDepartmentAiRepository:
                 """
                 SELECT dj.department_id, dj.jurisdiction_id
                 FROM app.department_jurisdictions dj
+                JOIN app.jurisdictions j ON j.id = dj.jurisdiction_id
+                WHERE j.jurisdiction_code = 'DISTRICT-NAGPUR'
+                   OR j.parent_jurisdiction_id = (
+                       SELECT id FROM app.jurisdictions
+                       WHERE jurisdiction_code = 'DISTRICT-NAGPUR' LIMIT 1
+                   )
                 """
             )
             dept_jurs: dict[UUID, list[UUID]] = {}
