@@ -1919,6 +1919,9 @@ export const CitizenSupportCompanion: React.FC<CitizenSupportCompanionProps> = (
     }
   }
 
+  const processVoiceBlobRef = useRef(processVoiceBlob)
+  processVoiceBlobRef.current = processVoiceBlob
+
   const handleAudioLoadedMetadata = (e: React.SyntheticEvent<HTMLAudioElement>) => {
     const el = e.currentTarget
     const st = audioPlaybackRef.current
@@ -2077,7 +2080,7 @@ export const CitizenSupportCompanion: React.FC<CitizenSupportCompanionProps> = (
           }
         },
         onUserUtterance: async (wavBlob) => {
-          await processVoiceBlob(wavBlob)
+          await processVoiceBlobRef.current(wavBlob)
         },
       })
       voiceHandleRef.current = handle
@@ -2096,7 +2099,7 @@ export const CitizenSupportCompanion: React.FC<CitizenSupportCompanionProps> = (
         recorder.onstop = async () => {
           stream.getTracks().forEach((t) => t.stop())
           const blob = new Blob(chunksRef.current, { type: 'audio/webm' })
-          await processVoiceBlob(blob)
+          await processVoiceBlobRef.current(blob)
         }
         mediaRecorderRef.current = recorder
         recorder.start()
