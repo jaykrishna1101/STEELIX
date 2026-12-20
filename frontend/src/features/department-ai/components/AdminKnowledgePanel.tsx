@@ -3,6 +3,7 @@ import {
   createAdminKnowledgeSource,
   deleteAdminKnowledgeSource,
   fetchAdminKnowledgeSources,
+  importAdminKnowledgeFromUrl,
   reindexAdminKnowledgeSources,
   revokeAdminKnowledgeSource,
   updateAdminKnowledgeSource,
@@ -45,6 +46,8 @@ export const AdminKnowledgePanel: React.FC<AdminKnowledgePanelProps> = ({
   const [jurisdictionId, setJurisdictionId] = useState('')
   const [crossDeptReadable, setCrossDeptReadable] = useState(false)
   const [contentBody, setContentBody] = useState('')
+  const [importUrl, setImportUrl] = useState('')
+  const [importTitle, setImportTitle] = useState('')
 
   const [editing, setEditing] = useState<DepartmentKnowledgeSourceRecord | null>(null)
   const [editTitle, setEditTitle] = useState('')
@@ -174,6 +177,29 @@ export const AdminKnowledgePanel: React.FC<AdminKnowledgePanelProps> = ({
     }
   }
 
+  const handleImportUrl = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!importUrl.trim()) return
+    setBusy(true)
+    setError(null)
+    setNotice(null)
+    try {
+      const created = await importAdminKnowledgeFromUrl({
+        department_id: departmentId,
+        url: importUrl.trim(),
+        ...(importTitle.trim() ? { title: importTitle.trim() } : {}),
+      })
+      setSources((prev) => [created, ...prev])
+      setImportUrl('')
+      setImportTitle('')
+      setNotice(`Imported & indexed "${created.title}" via Olostep.`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'URL import via Olostep failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <section className="space-y-4 rounded-lg border border-[var(--ls-border)] bg-[var(--ls-surface)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ls-border)] pb-3">
@@ -205,6 +231,40 @@ export const AdminKnowledgePanel: React.FC<AdminKnowledgePanelProps> = ({
           {notice}
         </div>
       )}
+
+      <form
+        onSubmit={(e) => void handleImportUrl(e)}
+        className="space-y-2 rounded border border-slate-200 bg-white p-3"
+      >
+        <div className="text-xs font-semibold text-[var(--ls-ink)]">
+          Import Official Municipal URL (Olostep Web Scrape)
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <input
+            type="url"
+            value={importUrl}
+            onChange={(e) => setImportUrl(e.target.value)}
+            placeholder="https://nmcnagpur.gov.in/..."
+            aria-label="Official municipal URL to import via Olostep"
+            className="min-w-[220px] flex-1 rounded border border-[var(--ls-border)] bg-white px-2.5 py-1.5 text-xs"
+          />
+          <input
+            type="text"
+            value={importTitle}
+            onChange={(e) => setImportTitle(e.target.value)}
+            placeholder="Optional title"
+            aria-label="Optional title for imported URL"
+            className="w-44 rounded border border-[var(--ls-border)] bg-white px-2.5 py-1.5 text-xs"
+          />
+          <button
+            type="submit"
+            disabled={busy || !importUrl.trim()}
+            className="rounded bg-[#24586D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1C4556] disabled:opacity-50"
+          >
+            {busy ? 'Importing...' : 'Scrape & Index URL'}
+          </button>
+        </div>
+      </form>
 
       <form
         onSubmit={(e) => void handleCreate(e)}

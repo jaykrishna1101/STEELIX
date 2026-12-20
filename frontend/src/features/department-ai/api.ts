@@ -761,3 +761,54 @@ export async function applyDepartmentSplit(
     },
   )
 }
+
+export async function importAdminKnowledgeFromUrl(payload: {
+  department_id: string
+  url: string
+  title?: string
+}): Promise<DepartmentKnowledgeSourceRecord> {
+  return requestDepartmentAi<DepartmentKnowledgeSourceRecord>('/admin/ai/knowledge/import-url', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export interface CivicWebLookupResponse {
+  query: string
+  summary: string
+  key_rules: string[]
+  statutory_sla_hint?: string | null
+  official_portal_hint?: string | null
+  sources: string[]
+  provider: string
+  disclaimer: string
+}
+
+export async function queryCivicWebLookup(payload: {
+  query: string
+  department_name?: string
+  locality?: string
+}): Promise<CivicWebLookupResponse> {
+  const token = await getCurrentAccessToken()
+  const res = await fetch(`${API_BASE_URL}/api/v1/ai/case/civic-web-lookup`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) {
+    let detail = `Civic web lookup failed (${res.status})`
+    try {
+      const errBody = (await res.json()) as { detail?: string }
+      if (typeof errBody.detail === 'string' && errBody.detail.trim()) {
+        detail = errBody.detail
+      }
+    } catch {
+      // Ignore parse error
+    }
+    throw new Error(detail)
+  }
+  return (await res.json()) as CivicWebLookupResponse
+}
