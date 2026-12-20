@@ -19,6 +19,7 @@ export interface OfficerContextResponse {
   assignments: StaffScopeItem[]
   assigned_open_count: number
   assigned_overdue_count: number
+  duplicate_coordinate_count?: number
 }
 
 export interface OfficerCaseSummary {

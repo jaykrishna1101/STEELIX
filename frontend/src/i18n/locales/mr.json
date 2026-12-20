@@ -670,6 +670,7 @@
     "metricsLabel": "नेमलेल्या कामाची आकडेवारी",
     "openAssignedCount": "प्रलंबित नेमलेल्या",
     "overdueAssignedCount": "SLA मुदत संपलेल्या",
+    "duplicateCoordinateCount": "समान-निर्देशांक डुप्लिकेट",
     "scopeListLabel": "अधिकृत विभाग आणि तालुका कार्यक्षेत्र",
     "allDepartments": "सर्व विभाग",
     "searchLabel": "नेमलेल्या तक्रारी शोधा",

@@ -154,3 +154,71 @@ def test_department_incident_service_uses_postgis_distance_and_keeps_opposite_si
     assert hit.distance_meters == 12.4
     assert hit.match_type == RelatedIncidentMatchType.SIMILAR_DIFFERENT_LOCATION
     assert "distinct_side_or_spot" in hit.matched_signals
+
+
+def test_precision_coordinates_2_to_5m_is_distinct_and_sub_1m_is_duplicate() -> None:
+    now = datetime.now(UTC)
+    dept_id = uuid.uuid4()
+    citizen_id = uuid.uuid4()
+
+    src = ServerIncidentCandidate(
+        grievance_id=uuid.uuid4(),
+        tracking_ref="LS-2026-0010",
+        citizen_user_id=citizen_id,
+        department_id=dept_id,
+        category_id="ROADS-POTHOLE",
+        status="SUBMITTED",
+        priority="HIGH",
+        title="Pothole near Sitabuldi junction",
+        description="Deep pothole near Sitabuldi metro pillar.",
+        broad_locality="Sitabuldi, Nagpur",
+        latitude=21.145800,
+        longitude=79.088200,
+        created_at=now,
+    )
+    cand_3m = ServerIncidentCandidate(
+        grievance_id=uuid.uuid4(),
+        tracking_ref="LS-2026-0011",
+        citizen_user_id=citizen_id,
+        department_id=dept_id,
+        category_id="ROADS-POTHOLE",
+        status="SUBMITTED",
+        priority="HIGH",
+        title="Pothole near Sitabuldi junction",
+        description="Deep pothole near Sitabuldi metro pillar.",
+        broad_locality="Sitabuldi, Nagpur",
+        latitude=21.145827,
+        longitude=79.088200,
+        postgis_distance_meters=3.0,
+        created_at=now,
+    )
+    cand_same = ServerIncidentCandidate(
+        grievance_id=uuid.uuid4(),
+        tracking_ref="LS-2026-0012",
+        citizen_user_id=citizen_id,
+        department_id=dept_id,
+        category_id="ROADS-POTHOLE",
+        status="SUBMITTED",
+        priority="HIGH",
+        title="Pothole near Sitabuldi junction",
+        description="Deep pothole near Sitabuldi metro pillar.",
+        broad_locality="Sitabuldi, Nagpur",
+        latitude=21.145800,
+        longitude=79.088200,
+        postgis_distance_meters=0.2,
+        created_at=now,
+    )
+
+    svc = DepartmentIncidentMatchingService(
+        repo=_StubRepo(src, [cand_3m, cand_same]),  # type: ignore[arg-type]
+        embedder=_StubEmbedder(),  # type: ignore[arg-type]
+    )
+    result = svc.find_related_incidents(
+        AuthenticatedCitizen(user_id=uuid.uuid4(), email="officer@nagpur.gov.in"),
+        grievance_ref_or_id=str(src.grievance_id),
+    )
+    by_ref = {s.target_tracking_ref: s for s in result.suggestions}
+    assert by_ref["LS-2026-0011"].match_type == RelatedIncidentMatchType.SIMILAR_DIFFERENT_LOCATION
+    assert "distinct_coordinates_1m_plus" in by_ref["LS-2026-0011"].matched_signals
+    assert by_ref["LS-2026-0012"].match_type == RelatedIncidentMatchType.SAME_CITIZEN_DUPLICATE
+    assert "exact_coordinate_match" in by_ref["LS-2026-0012"].matched_signals

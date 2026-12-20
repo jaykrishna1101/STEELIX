@@ -670,6 +670,7 @@
     "metricsLabel": "Assigned workload metrics",
     "openAssignedCount": "Open assigned",
     "overdueAssignedCount": "SLA overdue",
+    "duplicateCoordinateCount": "Same-coordinate duplicates",
     "scopeListLabel": "Authorized department and taluka scopes",
     "allDepartments": "All departments",
     "searchLabel": "Search assigned cases",

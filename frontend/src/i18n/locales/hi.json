@@ -670,6 +670,7 @@
     "metricsLabel": "आवंटित कार्यभार सांख्यिकी",
     "openAssignedCount": "लंबित आवंटित",
     "overdueAssignedCount": "समय-सीमा पार",
+    "duplicateCoordinateCount": "समान-निर्देशांक डुप्लिकेट",
     "scopeListLabel": "अधिकृत विभाग और तालुका क्षेत्र",
     "allDepartments": "सभी विभाग",
     "searchLabel": "आवंटित शिकायतें खोजें",

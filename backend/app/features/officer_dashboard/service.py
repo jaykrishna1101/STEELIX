@@ -11,6 +11,7 @@ from psycopg import Connection
 from app.core.auth import AuthenticatedCitizen
 from app.core.config import Settings
 from app.core.database import open_backend_service_transaction, open_rls_transaction
+from app.domain.spatial_distinction import detect_conflicting_spatial_side
 from app.features.ai_case.contracts import EvidenceAnalysisResult
 from app.features.ai_case.evidence_service import inspect_stored_grievance_attachment
 from app.features.ai_case.runtime import (
@@ -128,6 +129,42 @@ def get_officer_context(
             )
             counts_row = cur.fetchone() or (0, 0)
 
+            duplicate_coordinate_count = 0
+            scope_dept_ids = [s.department_id for s in scopes if s.department_id is not None]
+            try:
+                cur.execute("SAVEPOINT sp_dup_coords")
+                cur.execute(
+                    """
+                    SELECT
+                        g1.id,
+                        g1.title || ' ' || COALESCE(g1.public_summary, ''),
+                        g2.id,
+                        g2.title || ' ' || COALESCE(g2.public_summary, '')
+                    FROM app.grievances g1
+                    JOIN app.grievance_locations gl1 ON gl1.grievance_id = g1.id
+                    JOIN app.grievances g2 ON g2.id > g1.id
+                    JOIN app.grievance_locations gl2 ON gl2.grievance_id = g2.id
+                    WHERE (g1.assigned_officer_id = %s OR g1.department_id = ANY(%s::uuid[]))
+                      AND (g2.assigned_officer_id = %s OR g2.department_id = ANY(%s::uuid[]))
+                      AND g1.status NOT IN ('RESOLVED', 'CLOSED')
+                      AND g2.status NOT IN ('RESOLVED', 'CLOSED')
+                      AND gl1.exact_point IS NOT NULL
+                      AND gl2.exact_point IS NOT NULL
+                      AND extensions.ST_DWithin(gl1.exact_point, gl2.exact_point, 0.99)
+                    """,
+                    (actor.user_id, scope_dept_ids, actor.user_id, scope_dept_ids),
+                )
+                dup_rows = cur.fetchall()
+                cur.execute("RELEASE SAVEPOINT sp_dup_coords")
+                duplicated_ids: set[Any] = set()
+                for g1_id, g1_text, g2_id, g2_text in dup_rows:
+                    if detect_conflicting_spatial_side(str(g1_text), str(g2_text)) is None:
+                        duplicated_ids.add(g1_id)
+                        duplicated_ids.add(g2_id)
+                duplicate_coordinate_count = len(duplicated_ids)
+            except Exception:
+                cur.execute("ROLLBACK TO SAVEPOINT sp_dup_coords")
+
     return OfficerContextResponse(
         user_id=actor.user_id,
         display_name=display_name,
@@ -136,6 +173,7 @@ def get_officer_context(
         assignments=scopes,
         assigned_open_count=int(counts_row[0] or 0),
         assigned_overdue_count=int(counts_row[1] or 0),
+        duplicate_coordinate_count=duplicate_coordinate_count,
     )
 
 

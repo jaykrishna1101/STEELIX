@@ -171,7 +171,6 @@ def submit_grievance(
             broad_taluka=detail.taluka_name,
             broad_locality=payload.locality,
             submitted_category_id=detail.category_id,
-            submitted_department_id=detail.department_id,
             submitted_jurisdiction_id=payload.jurisdiction_id,
             is_sensitive=detail.is_sensitive,
             identity_hiding=detail.identity_hiding,

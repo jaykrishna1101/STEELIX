@@ -172,8 +172,10 @@ class DepartmentIncidentMatchingService:
             dist_m: float | None = None
             geo_close = False
             geo_far = False
+            exact_same_coords = False
+            distinct_coords = False
             if cand.postgis_distance_meters is not None:
-                dist_m = round(cand.postgis_distance_meters, 1)
+                dist_m = round(cand.postgis_distance_meters, 2)
             elif (
                 src.latitude is not None
                 and src.longitude is not None
@@ -181,14 +183,21 @@ class DepartmentIncidentMatchingService:
                 and cand.longitude is not None
             ):
                 dist_m = round(
-                    _haversine_meters(src.latitude, src.longitude, cand.latitude, cand.longitude), 1
+                    _haversine_meters(src.latitude, src.longitude, cand.latitude, cand.longitude), 2
                 )
 
             if dist_m is not None:
-                if dist_m <= 250.0:
+                if dist_m < 1.0:
+                    exact_same_coords = True
+                    geo_close = True
+                elif dist_m <= 250.0:
+                    distinct_coords = True
                     geo_close = True
                 elif dist_m > 1500.0:
+                    distinct_coords = True
                     geo_far = True
+                else:
+                    distinct_coords = True
 
             hours_apart = round(abs((src.created_at - cand.created_at).total_seconds()) / 3600.0, 1)
             time_close = hours_apart <= 48.0
@@ -205,6 +214,10 @@ class DepartmentIncidentMatchingService:
                 signals.append("jurisdiction_match")
             if same_locality:
                 signals.append("locality_match")
+            if exact_same_coords:
+                signals.append("exact_coordinate_match")
+            elif distinct_coords:
+                signals.append("distinct_coordinates_1m_plus")
             if geo_close:
                 signals.append("geo_proximity_250m")
             if time_close:
@@ -245,14 +258,24 @@ class DepartmentIncidentMatchingService:
                     f"markers ({side_conflict}); treat as separate incidents and preserve both "
                     "records."
                 )
-            elif src.citizen_user_id == cand.citizen_user_id and clamped >= 0.58:
-                match_type = RelatedIncidentMatchType.SAME_CITIZEN_DUPLICATE
+            elif distinct_coords:
+                match_type = RelatedIncidentMatchType.SIMILAR_DIFFERENT_LOCATION
                 explanation = (
-                    "Same citizen reported closely matching issue text and category; review for "
-                    "duplicate link."
+                    f"Distinct coordinates ({dist_m} m apart, >= 1 m); treat as a separate "
+                    "grievance rather than a duplicate."
                 )
             elif (
-                (geo_close or same_locality or same_jurisdiction)
+                src.citizen_user_id == cand.citizen_user_id
+                and clamped >= 0.58
+                and (exact_same_coords or dist_m is None)
+            ):
+                match_type = RelatedIncidentMatchType.SAME_CITIZEN_DUPLICATE
+                explanation = (
+                    "Same citizen reported closely matching issue text and category at matching "
+                    "coordinates; review for duplicate link."
+                )
+            elif (
+                (exact_same_coords or (dist_m is None and (same_locality or same_jurisdiction)))
                 and not geo_far
                 and (time_close or same_category)
             ):
