@@ -82,6 +82,9 @@ const CATEGORY_KEYWORD_GROUPS: Array<{
       'msedcl',
       'mahavitaran',
       'बिजली',
+      'विद्युत',
+      'पॉवर',
+      'मीटर',
       'खंभा',
       'वीज',
       'खांब',
@@ -91,7 +94,7 @@ const CATEGORY_KEYWORD_GROUPS: Array<{
     preferredId: 'C010',
   },
   {
-    keywords: ['streetlight', 'street light', 'lamp', 'bulb', 'dark', 'दिवा'],
+    keywords: ['streetlight', 'street light', 'lamp', 'bulb', 'dark', 'दिवा', 'outage', 'power cut', 'blackout'],
     categoryHints: ['street lighting and electricity', 'street lighting'],
     subcategoryHints: ['streetlight not working'],
     preferredId: 'C009',

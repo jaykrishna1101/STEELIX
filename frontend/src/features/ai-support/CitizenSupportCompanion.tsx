@@ -11,6 +11,7 @@ import {
   validateClientEvidenceFile,
 } from '../evidence/evidence-utils'
 import {
+  cleanCitizenIssueStatement,
   extractAiDraftFromMessages,
   extractCitizenIssueText,
   generateStructuredDraftText,
@@ -658,13 +659,7 @@ export const CitizenSupportCompanion: React.FC<CitizenSupportCompanionProps> = (
         ...(flow.referenceNumber ? { referenceNumber: flow.referenceNumber } : {}),
         ...(flow.desiredOutcome ? { desiredOutcome: flow.desiredOutcome } : {}),
         confirmedRouting: true,
-        autoSubmit: Boolean(
-          flow.title.trim() &&
-            flow.description.trim() &&
-            flow.categoryId &&
-            flow.jurisdictionId &&
-            sanitizeLocalityText(flow.locality).trim().length >= 2,
-        ),
+        autoSubmit: false,
         gpsLocation: flow.gpsLocation,
       },
       validFiles,
@@ -1165,8 +1160,16 @@ export const CitizenSupportCompanion: React.FC<CitizenSupportCompanionProps> = (
         latestDraftFromCurrentTurn = m.grievanceDraft
         break
       }
-      if (m.role === 'citizen' && looksLikeCivicProblem(m.content)) {
-        break
+      if (m.role === 'citizen') {
+        const cleaned = cleanCitizenIssueStatement(m.content)
+        if (
+          cleaned.length >= 6 &&
+          !/^(hi|hello|hey|namaste|ok|okay|thanks|draft the grievance for me)[!.\s]*$/i.test(
+            cleaned,
+          )
+        ) {
+          break
+        }
       }
     }
     const resolvedSeed = seedDraft ?? latestDraftFromCurrentTurn
