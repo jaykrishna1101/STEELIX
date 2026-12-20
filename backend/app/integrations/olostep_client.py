@@ -88,7 +88,7 @@ class OlostepClient:
 
     api_key: str | None
     base_url: str = "https://api.olostep.com/v1"
-    timeout_seconds: float = 20.0
+    timeout_seconds: float = 60.0
 
     @classmethod
     def from_settings(cls, settings: Settings) -> OlostepClient:

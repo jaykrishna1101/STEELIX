@@ -117,6 +117,11 @@ def _load_catalogue_in_conn(conn: Any) -> ClassificationCatalogue:
         """
         SELECT j.id, j.jurisdiction_code, j.name, j.jurisdiction_level
         FROM app.jurisdictions j
+        WHERE j.jurisdiction_code = 'DISTRICT-NAGPUR'
+           OR j.parent_jurisdiction_id = (
+               SELECT id FROM app.jurisdictions
+               WHERE jurisdiction_code = 'DISTRICT-NAGPUR' LIMIT 1
+           )
         ORDER BY j.jurisdiction_code ASC
         """
     ).fetchall()
