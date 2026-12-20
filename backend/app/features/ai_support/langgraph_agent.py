@@ -87,6 +87,7 @@ from app.features.ai_support.skills import compose_skill_prompt_block
 from app.features.ai_support.telemetry import InMemoryTelemetryEmitter
 from app.features.ai_support.tool_registry import SupportToolRegistry
 from app.features.ai_support.tool_validation import ToolExecutionContext
+from app.integrations.observability import langsmith_trace_context
 
 logger = logging.getLogger(__name__)
 
@@ -560,9 +561,7 @@ class SupportTurnLangGraphRunner:
         starting_new_draft = _is_starting_new_grievance_draft(
             payload.content, conv_state.draft_state
         )
-        non_grievance_turn = _is_non_grievance_chat_turn(
-            payload.content, conv_state.draft_state
-        )
+        non_grievance_turn = _is_non_grievance_chat_turn(payload.content, conv_state.draft_state)
         if non_grievance_turn:
             prompt_sections.append(
                 "CONVERSATIONAL TURN: The user sent a casual message or greeting, not a "
@@ -1056,9 +1055,7 @@ class SupportTurnLangGraphRunner:
 
         catalog_snapshot = state.get("catalog_snapshot") or CatalogSnapshot()
         raw_prev_draft_state = session.conversation_state.draft_state
-        starting_new_draft = _is_starting_new_grievance_draft(
-            payload.content, raw_prev_draft_state
-        )
+        starting_new_draft = _is_starting_new_grievance_draft(payload.content, raw_prev_draft_state)
         prev_draft_state = (
             GrievanceDraftProgressState() if starting_new_draft else raw_prev_draft_state
         )
@@ -1471,20 +1468,29 @@ class SupportTurnLangGraphRunner:
         attachment_batch: AttachmentBatchAnalysis | None = None,
     ) -> SupportMessageResponse:
         config = {"configurable": {"thread_id": f"turn:{session.session_id}"}}
-        result = await self._graph.ainvoke(
-            {
-                "session": session,
-                "citizen": citizen,
-                "payload": payload,
-                "locale": locale,
-                "auth_state": auth_state,
+        with langsmith_trace_context(
+            tags=["civicresolve", "ai_support", f"locale:{locale}"],
+            metadata={
+                "session_id": str(session.session_id),
                 "trace_id": trace_id,
-                "now": now,
-                "user_msg_record": user_msg_record,
-                "attachment_batch": attachment_batch,
+                "auth_state": auth_state,
+                "locale": locale,
             },
-            config=config,
-        )
+        ):
+            result = await self._graph.ainvoke(
+                {
+                    "session": session,
+                    "citizen": citizen,
+                    "payload": payload,
+                    "locale": locale,
+                    "auth_state": auth_state,
+                    "trace_id": trace_id,
+                    "now": now,
+                    "user_msg_record": user_msg_record,
+                    "attachment_batch": attachment_batch,
+                },
+                config=config,
+            )
         return result["response"]
 
 
