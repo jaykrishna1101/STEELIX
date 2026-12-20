@@ -349,6 +349,12 @@ def ground_grievance_draft(
     clean_outcome = (draft.desired_outcome or "").strip()[:500]
     if clean_outcome != draft.desired_outcome:
         updates["desired_outcome"] = clean_outcome
+    if cat_match is None and snapshot.categories:
+        cat_match = next(
+            (c for c in snapshot.categories if c.category_id in {"C029", "C016"}),
+            snapshot.categories[0],
+        )
+
     if cat_match is not None:
         updates["category_id"] = cat_match.category_id
         updates["category_name"] = cat_match.category_name
