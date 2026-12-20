@@ -34,6 +34,7 @@ class OfficerContextResponse(BaseModel):
     assignments: list[StaffScopeItem]
     assigned_open_count: int
     assigned_overdue_count: int
+    duplicate_coordinate_count: int = 0
 
 
 class OfficerCaseSummary(BaseModel):

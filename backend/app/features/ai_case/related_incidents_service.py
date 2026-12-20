@@ -107,6 +107,8 @@ def _score_candidate(
 
     geo_close = False
     geo_far = False
+    exact_same_coords = False
+    distinct_coords = False
     dist_m: float | None = None
     if (
         req.latitude is not None
@@ -115,14 +117,24 @@ def _score_candidate(
         and cand.longitude is not None
     ):
         dist_m = round(
-            _haversine_meters(req.latitude, req.longitude, cand.latitude, cand.longitude), 1
+            _haversine_meters(req.latitude, req.longitude, cand.latitude, cand.longitude), 2
         )
-        if dist_m <= 250.0:
+        if dist_m < 1.0:
+            exact_same_coords = True
             geo_close = True
-            score += 0.20
+            score += 0.25
+            signals.append("exact_coordinate_match")
+        elif dist_m <= 250.0:
+            distinct_coords = True
+            geo_close = True
+            score += 0.15
+            signals.append("distinct_coordinates_1m_plus")
             signals.append("geo_proximity_250m")
         elif dist_m > 1500.0:
+            distinct_coords = True
             geo_far = True
+        else:
+            distinct_coords = True
 
     same_day = False
     if req.created_at and cand.created_at:
@@ -152,13 +164,23 @@ def _score_candidate(
             f"markers ({side_conflict}); treat as separate incidents and preserve both "
             "citizen references."
         )
-    elif same_citizen and clamped >= 0.55:
+    elif distinct_coords:
+        match_type = RelatedIncidentMatchType.SIMILAR_DIFFERENT_LOCATION
+        explanation = (
+            f"Distinct coordinates ({dist_m} m apart, >= 1 m); treat as a separate grievance "
+            "rather than a duplicate."
+        )
+    elif same_citizen and clamped >= 0.55 and (exact_same_coords or dist_m is None):
         match_type = RelatedIncidentMatchType.SAME_CITIZEN_DUPLICATE
         explanation = (
-            "Likely duplicate submission by the same citizen with overlapping "
-            "description and category."
+            "Likely duplicate submission by the same citizen with matching coordinates "
+            "and overlapping description/category."
         )
-    elif (geo_close or same_locality) and not geo_far and (same_day or clamped >= 0.55):
+    elif (
+        (exact_same_coords or (dist_m is None and same_locality))
+        and not geo_far
+        and (same_day or clamped >= 0.55)
+    ):
         match_type = RelatedIncidentMatchType.MULTI_CITIZEN_SAME_INCIDENT
         explanation = (
             "Multiple reports near the same location/time suggest the same civic incident; "

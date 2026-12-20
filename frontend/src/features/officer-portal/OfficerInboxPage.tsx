@@ -28,6 +28,8 @@ import {
 } from '../../services/loksunoApi'
 import { StaffScopeContext } from '../../services/staffScopeContext'
 import type { OfficerQueueCaseCardItem } from '../../types/officer'
+import { fetchOfficerContext } from '../officer-dashboard/api'
+import type { OfficerContextResponse } from '../officer-dashboard/types'
 import { navigateSpa } from '../ai-support/tourEngine'
 import {
   fetchOfficerOperations,
@@ -142,7 +144,7 @@ export interface OfficerInboxPageProps {
 }
 
 const OfficerInboxContent: React.FC<OfficerInboxPageProps> = ({ initialSection = 'all' }) => {
-  const { formatDateTime } = useLocale()
+  const { t, formatDateTime } = useLocale()
   const staffScope = useContext(StaffScopeContext)
   const isSupervisor = Boolean(staffScope?.isSupervisor)
   const [userEmail, setUserEmail] = useState<string | null>(null)
@@ -163,6 +165,7 @@ const OfficerInboxContent: React.FC<OfficerInboxPageProps> = ({ initialSection =
   const [feedItems, setFeedItems] = useState<InboxActionItem[]>([])
   const [feedLoading, setFeedLoading] = useState(true)
   const [feedFailures, setFeedFailures] = useState<FeedFailure[]>([])
+  const [officerContext, setOfficerContext] = useState<OfficerContextResponse | null>(null)
 
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [drawerLoading, setDrawerLoading] = useState(false)
@@ -174,6 +177,11 @@ const OfficerInboxContent: React.FC<OfficerInboxPageProps> = ({ initialSection =
     void Promise.resolve(getCurrentCitizenSession()).then((s) => {
       if (active) setUserEmail(s?.email ?? null)
     })
+    void fetchOfficerContext()
+      .then((ctx) => {
+        if (active) setOfficerContext(ctx)
+      })
+      .catch(() => undefined)
     const unsub = subscribeCitizenAuthState((s) => {
       if (active) setUserEmail(s?.email ?? null)
     })
@@ -598,6 +606,30 @@ const OfficerInboxContent: React.FC<OfficerInboxPageProps> = ({ initialSection =
       }
     >
       <div className="space-y-4">
+        {officerContext ? (
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label={t('officerDashboard.metricsLabel')}>
+            <div className="rounded-[var(--ls-radius-panel)] border border-[var(--ls-divider)] bg-[var(--ls-surface)] px-4 py-3">
+              <dt className="text-xs text-[var(--ls-muted)]">{t('officerDashboard.openAssignedCount')}</dt>
+              <dd className="mt-1 text-xl font-bold text-[var(--ls-ink)]">
+                {officerContext.assigned_open_count}
+              </dd>
+            </div>
+            <div className="rounded-[var(--ls-radius-panel)] border border-amber-200 bg-amber-50 px-4 py-3">
+              <dt className="text-xs text-amber-800">{t('officerDashboard.overdueAssignedCount')}</dt>
+              <dd className="mt-1 text-xl font-bold text-amber-900">
+                {officerContext.assigned_overdue_count}
+              </dd>
+            </div>
+            <div className="rounded-[var(--ls-radius-panel)] border border-indigo-200 bg-indigo-50 px-4 py-3">
+              <dt className="text-xs text-indigo-800">
+                {t('officerDashboard.duplicateCoordinateCount')}
+              </dt>
+              <dd className="mt-1 text-xl font-bold text-indigo-900">
+                {officerContext.duplicate_coordinate_count ?? 0}
+              </dd>
+            </div>
+          </dl>
+        ) : null}
         <Toolbar
           leading={
             <ContextualSelector

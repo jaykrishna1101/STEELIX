@@ -176,23 +176,42 @@ def _build_scope_predicates(
 
     for scope in active_scopes:
         if scope.role == "officer":
-            branches.append(
-                "("
-                "g.department_id = %s AND ("
-                "g.assigned_officer_id = %s OR ("
-                "g.is_sensitive = false AND %s::uuid IS NOT NULL AND g.jurisdiction_id = %s::uuid"
-                ")"
-                ")"
-                ")"
-            )
-            params.extend(
-                [
-                    scope.department_id,
-                    actor_user_id,
-                    scope.jurisdiction_id,
-                    scope.jurisdiction_id,
-                ]
-            )
+            if selected_department_id is None:
+                branches.append(
+                    "("
+                    "g.assigned_officer_id = %s OR ("
+                    "g.department_id = %s AND g.is_sensitive = false "
+                    "AND %s::uuid IS NOT NULL AND g.jurisdiction_id = %s::uuid"
+                    ")"
+                    ")"
+                )
+                params.extend(
+                    [
+                        actor_user_id,
+                        scope.department_id,
+                        scope.jurisdiction_id,
+                        scope.jurisdiction_id,
+                    ]
+                )
+            else:
+                branches.append(
+                    "("
+                    "g.department_id = %s AND ("
+                    "g.assigned_officer_id = %s OR ("
+                    "g.is_sensitive = false AND %s::uuid IS NOT NULL "
+                    "AND g.jurisdiction_id = %s::uuid"
+                    ")"
+                    ")"
+                    ")"
+                )
+                params.extend(
+                    [
+                        scope.department_id,
+                        actor_user_id,
+                        scope.jurisdiction_id,
+                        scope.jurisdiction_id,
+                    ]
+                )
         elif scope.role == "supervisor":
             branches.append(
                 "("

@@ -95,6 +95,14 @@ export const OfficerDashboardShell: React.FC<OfficerDashboardShellProps> = ({
                   {context.assigned_overdue_count}
                 </dd>
               </div>
+              <div className="rounded-md bg-indigo-50 px-4 py-2 text-right">
+                <dt className="text-xs text-indigo-800">
+                  {t('officerDashboard.duplicateCoordinateCount')}
+                </dt>
+                <dd className="text-xl font-bold text-indigo-900">
+                  {context.duplicate_coordinate_count ?? 0}
+                </dd>
+              </div>
             </dl>
           ) : null}
         </div>
