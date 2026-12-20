@@ -183,6 +183,11 @@ def get_admin_options(
             """
             SELECT id, jurisdiction_code, name, jurisdiction_level
             FROM app.jurisdictions
+            WHERE jurisdiction_code = 'DISTRICT-NAGPUR'
+               OR parent_jurisdiction_id = (
+                   SELECT id FROM app.jurisdictions
+                   WHERE jurisdiction_code = 'DISTRICT-NAGPUR' LIMIT 1
+               )
             ORDER BY name ASC;
             """
         ).fetchall()
