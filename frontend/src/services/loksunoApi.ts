@@ -4,6 +4,7 @@ import type {
   CitizenHeatmapResponse,
   CitizenMapLayersResponse,
   CitizenMessageKind,
+  CitizenOutstandingWorkResponse,
   CitizenProfile,
   CitizenResolutionViewResponse,
   ConversationPageResponse,
@@ -883,4 +884,12 @@ export async function checkIsActiveOfficer(): Promise<boolean> {
     }
     throw err
   }
+}
+
+export async function fetchGrievanceOutstandingWork(
+  refOrId: string,
+): Promise<CitizenOutstandingWorkResponse> {
+  return apiRequest<CitizenOutstandingWorkResponse>(
+    `/api/v1/grievances/${encodeURIComponent(refOrId)}/outstanding-work`,
+  )
 }

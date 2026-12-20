@@ -424,6 +424,50 @@ class GrievanceDetailResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True) if False else None
 
 
+class CitizenOutstandingWorkItem(BaseModel):
+    """Citizen-safe summary of a pending or completed department work item."""
+
+    item_id: str
+    department_name: str
+    work_summary: str
+    status: Literal["pending", "in_progress", "awaiting_review", "completed", "blocked"]
+    priority: str | None = None
+    updated_at: datetime | None = None
+
+
+class CitizenDepartmentHandoffItem(BaseModel):
+    """Citizen-visible department ownership / status progression entry."""
+
+    department_name: str
+    status_label: str
+    canonical_status: str
+    changed_at: datetime
+
+
+class CitizenOutstandingWorkResponse(BaseModel):
+    """Citizen-visible outstanding work, department ownership chain, and closure status."""
+
+    grievance_id: uuid.UUID
+    tracking_ref: str
+    current_status: str
+    status_label: str
+    current_department_name: str
+    ownership_status: Literal[
+        "assigned",
+        "pending_assignment",
+        "resolved_pending_confirmation",
+        "disputed_under_review",
+        "closed",
+    ]
+    closure_disputable: bool
+    resolution_evidence_count: int = 0
+    dispute_evidence_count: int = 0
+    open_disputes_count: int = 0
+    outstanding_items: list[CitizenOutstandingWorkItem] = Field(default_factory=list)
+    department_handoffs: list[CitizenDepartmentHandoffItem] = Field(default_factory=list)
+    summary_message: str
+
+
 class MapGrievanceMarkerItem(BaseModel):
     """Citizen-owned non-sensitive confirmed GPS marker for map overlay."""
 

@@ -721,3 +721,40 @@ export interface OfficerCorrectionQueueResponse {
   p1_audit_writer_available: boolean
   p1_unavailable_reason: string | null
 }
+
+export interface CitizenOutstandingWorkItem {
+  item_id: string
+  department_name: string
+  work_summary: string
+  status: 'pending' | 'in_progress' | 'awaiting_review' | 'completed' | 'blocked'
+  priority?: string | null
+  updated_at?: string | null
+}
+
+export interface CitizenDepartmentHandoffItem {
+  department_name: string
+  status_label: string
+  canonical_status: string
+  changed_at: string
+}
+
+export interface CitizenOutstandingWorkResponse {
+  grievance_id: string
+  tracking_ref: string
+  current_status: string
+  status_label: string
+  current_department_name: string
+  ownership_status:
+    | 'assigned'
+    | 'pending_assignment'
+    | 'resolved_pending_confirmation'
+    | 'disputed_under_review'
+    | 'closed'
+  closure_disputable: boolean
+  resolution_evidence_count: number
+  dispute_evidence_count: number
+  open_disputes_count: number
+  outstanding_items: CitizenOutstandingWorkItem[]
+  department_handoffs: CitizenDepartmentHandoffItem[]
+  summary_message: string
+}

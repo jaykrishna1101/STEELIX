@@ -16,8 +16,11 @@ from app.schemas.citizen import (
     AreaSearchRequest,
     AreaSearchResponse,
     CategoryMasterItem,
+    CitizenDepartmentHandoffItem,
     CitizenHeatmapResponse,
     CitizenMapLayersResponse,
+    CitizenOutstandingWorkItem,
+    CitizenOutstandingWorkResponse,
     CitizenProfileResponse,
     CreateGrievanceRequest,
     GrievanceAttachmentItem,
@@ -330,6 +333,10 @@ def list_taluka_jurisdictions(
             SELECT id, jurisdiction_code, name, jurisdiction_level
             FROM app.jurisdictions
             WHERE jurisdiction_level = 'TALUKA'
+              AND parent_jurisdiction_id = (
+                  SELECT id FROM app.jurisdictions
+                  WHERE jurisdiction_code = 'DISTRICT-NAGPUR' LIMIT 1
+              )
             ORDER BY name ASC;
             """
         ).fetchall()
@@ -762,3 +769,224 @@ def search_citizen_grievances_within_area(
     payload: AreaSearchRequest,
 ) -> AreaSearchResponse:
     return _geo_search_area(citizen, settings, payload, open_rls_tx=open_rls_transaction)
+
+
+def _map_work_item_status(raw_status: str) -> str:
+    upper = raw_status.strip().upper()
+    if upper in {"HANDLED", "COMPLETED", "DONE"}:
+        return "completed"
+    if upper in {"RUNNING", "ACKNOWLEDGED_BY_STAFF", "IN_PROGRESS"}:
+        return "in_progress"
+    if upper in {"WAITING_FOR_REVIEW", "PENDING_APPROVAL"}:
+        return "awaiting_review"
+    if upper in {"BLOCKED_EMPLOYEE_UNAVAILABLE", "FAILED", "BLOCKED"}:
+        return "blocked"
+    return "pending"
+
+
+def get_my_grievance_outstanding_work(
+    citizen: AuthenticatedCitizen,
+    ref_or_id: str,
+    settings: Settings,
+) -> CitizenOutstandingWorkResponse:
+    """Return citizen-safe department ownership, outstanding work items, and closure status."""
+    clean_ref = ref_or_id.strip()
+    is_uuid = False
+    try:
+        parsed_id = uuid.UUID(clean_ref)
+        is_uuid = True
+    except ValueError:
+        parsed_id = None
+
+    with open_rls_transaction(citizen.user_id, settings=settings) as conn:
+        if is_uuid and parsed_id is not None:
+            g_row = conn.execute(
+                """
+                SELECT g.id, g.tracking_ref, g.canonical_status, g.assigned_officer_id,
+                       d.department_name, g.updated_at
+                FROM app.grievances g
+                JOIN app.departments d ON d.id = g.department_id
+                WHERE g.citizen_user_id = %s AND g.id = %s
+                LIMIT 1;
+                """,
+                (citizen.user_id, parsed_id),
+            ).fetchone()
+        else:
+            g_row = conn.execute(
+                """
+                SELECT g.id, g.tracking_ref, g.canonical_status, g.assigned_officer_id,
+                       d.department_name, g.updated_at
+                FROM app.grievances g
+                JOIN app.departments d ON d.id = g.department_id
+                WHERE g.citizen_user_id = %s AND g.tracking_ref = %s
+                LIMIT 1;
+                """,
+                (citizen.user_id, clean_ref),
+            ).fetchone()
+
+        if g_row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Grievance not found.",
+            )
+
+        grievance_id, tracking_ref, canonical_status, assigned_officer_id, dept_name, updated_at = (
+            g_row
+        )
+        canonical_status_str = str(canonical_status)
+        dept_name_str = str(dept_name)
+
+        history_rows = conn.execute(
+            """
+            SELECT COALESCE(d.department_name, %s) AS dept_name,
+                   h.new_status,
+                   h.changed_at
+            FROM app.grievance_status_history h
+            LEFT JOIN app.departments d ON d.id = h.department_id
+            WHERE h.grievance_id = %s
+            ORDER BY h.changed_at ASC;
+            """,
+            (dept_name_str, grievance_id),
+        ).fetchall()
+
+        handoffs = [
+            CitizenDepartmentHandoffItem(
+                department_name=str(hr[0]),
+                canonical_status=str(hr[1]),
+                status_label=status_to_label(str(hr[1])),
+                changed_at=hr[2],
+            )
+            for hr in history_rows
+        ]
+
+        outstanding_items: list[CitizenOutstandingWorkItem] = []
+        try:
+            wi_rows = conn.execute(
+                """
+                SELECT wi.id, d.department_name, wi.status, wi.priority, wi.updated_at
+                FROM app.department_ai_work_items wi
+                JOIN app.departments d ON d.id = wi.department_id
+                WHERE wi.grievance_id = %s
+                ORDER BY wi.created_at ASC;
+                """,
+                (grievance_id,),
+            ).fetchall()
+            for wi in wi_rows:
+                mapped_st = _map_work_item_status(str(wi[2]))
+                outstanding_items.append(
+                    CitizenOutstandingWorkItem(
+                        item_id=str(wi[0]),
+                        department_name=str(wi[1]),
+                        work_summary=(
+                            f"Department coordination task ({str(wi[1])}) — "
+                            f"{mapped_st.replace('_', ' ')}"
+                        ),
+                        status=mapped_st,  # type: ignore[arg-type]
+                        priority=str(wi[3]) if wi[3] is not None else None,
+                        updated_at=wi[4],
+                    )
+                )
+        except psycopg.errors.UndefinedTable:
+            pass
+
+        if not outstanding_items:
+            primary_st = (
+                "completed"
+                if canonical_status_str in {"RESOLVED", "CLOSED"}
+                else ("in_progress" if assigned_officer_id is not None else "pending")
+            )
+            outstanding_items.append(
+                CitizenOutstandingWorkItem(
+                    item_id=f"primary-{grievance_id}",
+                    department_name=dept_name_str,
+                    work_summary=(
+                        f"Primary resolution by {dept_name_str}"
+                        if primary_st != "pending"
+                        else f"Awaiting officer assignment in {dept_name_str}"
+                    ),
+                    status=primary_st,  # type: ignore[arg-type]
+                    updated_at=updated_at,
+                )
+            )
+
+        res_evidence_count = 0
+        disp_evidence_count = 0
+        try:
+            ev_rows = conn.execute(
+                """
+                SELECT evidence_stage, COUNT(*)
+                FROM app.grievance_lifecycle_evidence
+                WHERE grievance_id = %s
+                GROUP BY evidence_stage;
+                """,
+                (grievance_id,),
+            ).fetchall()
+            for stage_val, cnt in ev_rows:
+                if str(stage_val) == "officer_resolution":
+                    res_evidence_count = int(cnt)
+                elif str(stage_val) == "citizen_dispute":
+                    disp_evidence_count = int(cnt)
+        except psycopg.errors.UndefinedTable:
+            pass
+
+        open_disputes_count = 0
+        try:
+            disp_row = conn.execute(
+                """
+                SELECT COUNT(*)
+                FROM app.grievance_disputes
+                WHERE grievance_id = %s AND dispute_status IN ('OPEN', 'UNDER_REVIEW');
+                """,
+                (grievance_id,),
+            ).fetchone()
+            if disp_row:
+                open_disputes_count = int(disp_row[0])
+        except psycopg.errors.UndefinedTable:
+            pass
+
+        if open_disputes_count > 0 or canonical_status_str == "REOPENED":
+            ownership_status = "disputed_under_review"
+        elif canonical_status_str == "RESOLVED":
+            ownership_status = "resolved_pending_confirmation"
+        elif canonical_status_str == "CLOSED":
+            ownership_status = "closed"
+        elif assigned_officer_id is not None:
+            ownership_status = "assigned"
+        else:
+            ownership_status = "pending_assignment"
+
+        closure_disputable = canonical_status_str in {"RESOLVED", "CLOSED"}
+        pending_count = sum(1 for item in outstanding_items if item.status != "completed")
+
+        if ownership_status == "disputed_under_review":
+            summary_message = (
+                f"Closure is under official review ({open_disputes_count} open dispute(s)) "
+                f"with {dept_name_str}."
+            )
+        elif ownership_status == "resolved_pending_confirmation":
+            summary_message = (
+                f"{dept_name_str} marked this grievance resolved ({res_evidence_count} completion "
+                "evidence item(s)). Review the proof and confirm or dispute closure."
+            )
+        elif pending_count > 0:
+            summary_message = (
+                f"{pending_count} department work item(s) still outstanding under {dept_name_str}."
+            )
+        else:
+            summary_message = f"All recorded work items under {dept_name_str} are complete."
+
+        return CitizenOutstandingWorkResponse(
+            grievance_id=grievance_id,
+            tracking_ref=str(tracking_ref),
+            current_status=canonical_status_str,
+            status_label=status_to_label(canonical_status_str),
+            current_department_name=dept_name_str,
+            ownership_status=ownership_status,  # type: ignore[arg-type]
+            closure_disputable=closure_disputable,
+            resolution_evidence_count=res_evidence_count,
+            dispute_evidence_count=disp_evidence_count,
+            open_disputes_count=open_disputes_count,
+            outstanding_items=outstanding_items,
+            department_handoffs=handoffs,
+            summary_message=summary_message,
+        )
