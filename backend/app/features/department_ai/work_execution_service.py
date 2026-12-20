@@ -43,6 +43,7 @@ from app.features.department_ai.tools import (
     PostgresDepartmentCaseDataReader,
     list_permitted_tool_schemas,
 )
+from app.integrations.observability import langsmith_trace_context
 
 
 class WorkExecutionGraphState(TypedDict):
@@ -164,14 +165,23 @@ class DepartmentWorkExecutionService:
         if not claim.claimed or claim.employee_run_id is None or claim.tool_context is None:
             return claim.work_item
 
-        return self._execute_claimed_work_item(
-            actor=actor,
-            claim=claim,
-            objective_override=objective_override,
-            assignment_id=assignment_id,
-            resume_from_checkpoint=resume_from_checkpoint or claim.resume_from_checkpoint,
-            is_system_worker=is_system_worker,
-        )
+        with langsmith_trace_context(
+            settings=self._settings,
+            tags=["civicresolve", "department_ai"],
+            metadata={
+                "work_item_id": str(work_item_id),
+                "employee_run_id": str(claim.employee_run_id),
+                "is_system_worker": is_system_worker,
+            },
+        ):
+            return self._execute_claimed_work_item(
+                actor=actor,
+                claim=claim,
+                objective_override=objective_override,
+                assignment_id=assignment_id,
+                resume_from_checkpoint=resume_from_checkpoint or claim.resume_from_checkpoint,
+                is_system_worker=is_system_worker,
+            )
 
     def _execute_claimed_work_item(
         self,

@@ -177,6 +177,12 @@ class Settings(BaseSettings):
     olostep_base_url: str = "https://api.olostep.com/v1"
     olostep_timeout_seconds: float = 20.0
 
+    # LangSmith Observability & Agent Tracing (server-side only; PII-redacted)
+    langsmith_tracing: bool = False
+    langsmith_api_key: str | None = None
+    langsmith_project: str = "civicresolve-nagpur"
+    langsmith_endpoint: str = "https://api.smith.langchain.com"
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _parse_cors_origins(cls, value: Any) -> list[str]:
