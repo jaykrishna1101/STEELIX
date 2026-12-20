@@ -175,7 +175,7 @@ class Settings(BaseSettings):
     # Olostep Web Data Infrastructure (live municipal URL scraping & civic web answers)
     olostep_api_key: str | None = None
     olostep_base_url: str = "https://api.olostep.com/v1"
-    olostep_timeout_seconds: float = 20.0
+    olostep_timeout_seconds: float = 60.0
 
     @field_validator("cors_origins", mode="before")
     @classmethod
