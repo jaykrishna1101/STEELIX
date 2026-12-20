@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import re
+from urllib.parse import urlparse
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
 
 from app.core.auth import AuthenticatedCitizen, get_current_citizen
+from app.core.config import Settings, get_settings
 from app.features.department_ai.cnn_image_evaluator import CnnEvaluationReport
 from app.features.department_ai.dependencies import (
     get_department_incident_service,
@@ -28,6 +32,7 @@ from app.features.department_ai.knowledge_and_incident_schemas import (
     StaffIncidentsOverviewResponse,
 )
 from app.features.department_ai.knowledge_service import DepartmentKnowledgeService
+from app.integrations.olostep_client import OlostepClient, OlostepError
 
 ki_router = APIRouter()
 
@@ -55,6 +60,56 @@ def create_admin_department_knowledge(
     service: DepartmentKnowledgeService = Depends(get_department_knowledge_service),
 ) -> DepartmentKnowledgeSourceRecord:
     return service.create_and_index_source(actor, payload)
+
+
+class ImportKnowledgeUrlRequest(BaseModel):
+    department_id: UUID
+    url: str = Field(min_length=10, max_length=1000)
+    source_key: str | None = Field(default=None, min_length=2, max_length=80)
+    title: str | None = Field(default=None, min_length=2, max_length=240)
+    source_type: str = "procedure"
+    access_classification: str = "department_private"
+
+
+@ki_router.post(
+    "/admin/ai/knowledge/import-url",
+    response_model=DepartmentKnowledgeSourceRecord,
+    status_code=status.HTTP_201_CREATED,
+)
+def import_admin_department_knowledge_from_url(
+    payload: ImportKnowledgeUrlRequest,
+    actor: AuthenticatedCitizen = Depends(get_current_citizen),
+    service: DepartmentKnowledgeService = Depends(get_department_knowledge_service),
+    settings: Settings = Depends(get_settings),
+) -> DepartmentKnowledgeSourceRecord:
+    """Scrape a public municipal/policy webpage via Olostep and index it into department RAG."""
+    client = OlostepClient.from_settings(settings)
+    try:
+        scraped = client.scrape_url(payload.url, formats=["markdown"])
+    except OlostepError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+    body = (scraped.markdown_content or scraped.text_content).strip()
+    if len(body) < 10:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Olostep returned insufficient readable content from the provided URL.",
+        )
+    parsed = urlparse(scraped.url)
+    raw_slug = payload.source_key or f"{parsed.netloc}-{parsed.path}".lower()
+    clean_slug = re.sub(r"[^a-z0-9_-]+", "-", raw_slug).strip("-_")[:80]
+    if len(clean_slug) < 2 or not clean_slug[0].isalnum():
+        clean_slug = f"web-{clean_slug}"[:80]
+    resolved_title = (payload.title or scraped.title or f"Official source: {parsed.netloc}")[:240]
+    create_input = DepartmentKnowledgeCreateInput(
+        department_id=payload.department_id,
+        source_key=clean_slug,
+        title=resolved_title,
+        source_type=payload.source_type,  # type: ignore[arg-type]
+        content_body=f"Source URL: {scraped.url}\n\n{body}"[:40000],
+        access_classification=payload.access_classification,  # type: ignore[arg-type]
+    )
+    return service.create_and_index_source(actor, create_input)
 
 
 @ki_router.put(

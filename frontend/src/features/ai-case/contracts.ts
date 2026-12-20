@@ -156,6 +156,11 @@ export interface ResolutionVerificationResult {
   citizen_explanation: string
   recommends_reopen_or_dispute: boolean
   confidence: number
+  visual_comparison_performed?: boolean
+  visual_verdict?: 'not_inspected' | 'resolved_match' | 'partial_or_mismatch' | 'inconclusive'
+  spatial_scope_mismatch_detected?: boolean
+  visual_comparison_summary?: string | null
+  model_generated_disclaimer?: string
   official_status_changed: false
 }
 

@@ -172,6 +172,11 @@ class Settings(BaseSettings):
     image_embedding_provider: str = ""
     image_embedding_model: str = ""
 
+    # Olostep Web Data Infrastructure (live municipal URL scraping & civic web answers)
+    olostep_api_key: str | None = None
+    olostep_base_url: str = "https://api.olostep.com/v1"
+    olostep_timeout_seconds: float = 20.0
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _parse_cors_origins(cls, value: Any) -> list[str]:

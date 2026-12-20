@@ -316,6 +316,22 @@ class ResolutionVerificationResult(BaseModel):
     citizen_explanation: str = Field(..., min_length=1, max_length=1500)
     recommends_reopen_or_dispute: bool = False
     confidence: float = Field(..., ge=0.0, le=1.0)
+    visual_comparison_performed: bool = False
+    visual_verdict: Literal[
+        "not_inspected",
+        "resolved_match",
+        "partial_or_mismatch",
+        "inconclusive",
+    ] = "not_inspected"
+    spatial_scope_mismatch_detected: bool = False
+    visual_comparison_summary: str | None = Field(default=None, max_length=1000)
+    model_generated_disclaimer: str = Field(
+        default=(
+            "AI-assisted comparison is supporting evidence only; an authorised official "
+            "retains final decision authority."
+        ),
+        max_length=300,
+    )
     official_status_changed: Literal[False] = False
 
 

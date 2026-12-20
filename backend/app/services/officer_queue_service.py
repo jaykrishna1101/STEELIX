@@ -395,6 +395,10 @@ def list_department_work_queue(
             SELECT id, jurisdiction_code, name, jurisdiction_level
             FROM app.jurisdictions
             WHERE jurisdiction_level = 'TALUKA'
+              AND parent_jurisdiction_id = (
+                  SELECT id FROM app.jurisdictions
+                  WHERE jurisdiction_code = 'DISTRICT-NAGPUR' LIMIT 1
+              )
             ORDER BY name ASC;
             """
         ).fetchall()

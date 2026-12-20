@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 
 from app.core.auth import AuthenticatedCitizen, get_current_citizen
 from app.core.config import Settings, get_settings
@@ -60,6 +61,7 @@ from app.features.ai_case.triage_service import (
     recommend_triage_for_actor,
 )
 from app.features.department_ai.classification_repository import PostgresClassificationRepository
+from app.integrations.olostep_client import OlostepClient, OlostepError
 
 router = APIRouter(prefix="/ai/case", tags=["AI Case Intelligence (Dev B)"])
 
@@ -272,3 +274,79 @@ def verify_resolution_endpoint(
         actor_scope=ActorScope.CITIZEN,
     )
     return verify_resolution_for_actor(orchestrator, payload, context)
+
+
+class CivicWebLookupRequest(BaseModel):
+    query: str = Field(..., min_length=4, max_length=400)
+    department_name: str | None = Field(default=None, max_length=120)
+    locality: str | None = Field(default=None, max_length=120)
+
+
+class CivicWebLookupResponse(BaseModel):
+    query: str
+    summary: str
+    key_rules: list[str] = Field(default_factory=list)
+    statutory_sla_hint: str | None = None
+    official_portal_hint: str | None = None
+    sources: list[str] = Field(default_factory=list)
+    provider: str = "olostep"
+    disclaimer: str = (
+        "External web reference retrieved via Olostep (supporting information only; "
+        "LokSuno Category Master remains authoritative)."
+    )
+
+
+@router.post("/civic-web-lookup", response_model=CivicWebLookupResponse)
+def civic_web_lookup_endpoint(
+    payload: CivicWebLookupRequest,
+    _actor: AuthenticatedCitizen = Depends(get_current_citizen),
+    settings: Settings = Depends(get_settings),
+) -> CivicWebLookupResponse:
+    """Query Olostep /v1/answers for live Nagpur/Maharashtra civic rules & advisories."""
+    dept_part = f" Department: {payload.department_name}." if payload.department_name else ""
+    loc_part = (
+        f" Area: {payload.locality}, Nagpur District."
+        if payload.locality
+        else " Nagpur District, Maharashtra."
+    )
+    task = (
+        f"For Nagpur Municipal Corporation / Maharashtra public grievance handling:{dept_part}"
+        f"{loc_part} Answer accurately with official citations: {payload.query}"
+    )
+    client = OlostepClient.from_settings(settings)
+    try:
+        ans = client.answer_query(
+            task,
+            json_format={
+                "summary": "",
+                "key_rules": [""],
+                "statutory_sla_hint": "",
+                "official_portal_hint": "",
+            },
+        )
+    except OlostepError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+    summary = str(ans.answer.get("summary") or ans.raw_text or "No summary returned.").strip()
+    raw_rules = ans.answer.get("key_rules")
+    key_rules = (
+        [
+            str(r).strip()
+            for r in raw_rules
+            if str(r).strip() and str(r).strip() != "NOT_FOUND"
+        ][:6]
+        if isinstance(raw_rules, list)
+        else []
+    )
+    sla_hint_raw = str(ans.answer.get("statutory_sla_hint") or "").strip()
+    portal_hint_raw = str(ans.answer.get("official_portal_hint") or "").strip()
+    return CivicWebLookupResponse(
+        query=payload.query,
+        summary=summary[:1500],
+        key_rules=key_rules,
+        statutory_sla_hint=sla_hint_raw if sla_hint_raw and sla_hint_raw != "NOT_FOUND" else None,
+        official_portal_hint=(
+            portal_hint_raw if portal_hint_raw and portal_hint_raw != "NOT_FOUND" else None
+        ),
+        sources=ans.sources,
+    )

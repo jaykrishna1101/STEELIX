@@ -85,6 +85,9 @@ export async function createHandsFreeVoiceAgent(
     window.AudioContext ||
     (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
   const audioCtx = new AudioCtx()
+  if (audioCtx.state === 'suspended') {
+    await audioCtx.resume().catch(() => {})
+  }
   const source = audioCtx.createMediaStreamSource(rawStream)
 
   const highPass = audioCtx.createBiquadFilter()
@@ -148,7 +151,7 @@ export async function createHandsFreeVoiceAgent(
     const totalLen = keptChunks.reduce((acc, c) => acc + c.length, 0)
     const durationMs = (totalLen / sampleRate) * 1000
     const voicedCount = keptFlags.filter(Boolean).length
-    if (durationMs < 480 || voicedCount < 4 || peakRms < Math.max(0.040, noiseFloor * 2.8)) {
+    if (durationMs < 300 || voicedCount < 2 || peakRms < Math.max(0.016, noiseFloor * 2.2)) {
       return // Drop micro-bursts, clicks, and ambient noise
     }
     const merged = new Float32Array(totalLen)
@@ -179,8 +182,8 @@ export async function createHandsFreeVoiceAgent(
       noiseFloor = noiseFloor * 0.96 + Math.min(rms, 0.035) * 0.04
     }
 
-    const startThreshold = Math.max(0.036, noiseFloor * 3.0)
-    const keepThreshold = Math.max(0.020, noiseFloor * 2.0)
+    const startThreshold = Math.max(0.014, noiseFloor * 2.4)
+    const keepThreshold = Math.max(0.008, noiseFloor * 1.6)
 
     if (!isSpeaking) {
       preRoll.push(frameCopy)
@@ -188,7 +191,7 @@ export async function createHandsFreeVoiceAgent(
 
       if (rms >= startThreshold) {
         if (speechStartMs === 0) speechStartMs = now
-        if (now - speechStartMs >= 220) {
+        if (now - speechStartMs >= 120) {
           isSpeaking = true
           lastVoiceMs = now
           peakRms = rms
@@ -228,6 +231,9 @@ export async function createHandsFreeVoiceAgent(
       activeFlags = []
     },
     resume: async () => {
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume().catch(() => {})
+      }
       paused = false
       callbacks.onStatusChange?.('listening')
     },

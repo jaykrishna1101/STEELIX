@@ -241,6 +241,9 @@ export async function verifyResolutionWithAi(payload: {
   officer_resolution_notes: string
   resolution_evidence_attached: boolean
   citizen_feedback_note?: string
+  before_evidence_notes?: string[]
+  resolution_evidence_notes?: string[]
+  dispute_evidence_notes?: string[]
 }): Promise<ResolutionVerificationResult> {
   const headers = await aiCaseHeaders()
   const res = await fetch(`${API_BASE_URL}/api/v1/ai/case/resolution/verify`, {

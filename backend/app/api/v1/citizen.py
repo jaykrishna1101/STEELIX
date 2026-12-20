@@ -34,6 +34,7 @@ from app.schemas.citizen import (
     CategoryMasterItem,
     CitizenHeatmapResponse,
     CitizenMapLayersResponse,
+    CitizenOutstandingWorkResponse,
     CitizenProfileResponse,
     CreateGrievanceRequest,
     EvidenceSignedUrlResponse,
@@ -196,6 +197,19 @@ def read_my_grievance_detail(
 ) -> GrievanceDetailResponse:
     """Return full details and status history for a citizen-owned grievance."""
     return citizen_service.get_citizen_grievance_detail(citizen, ref_or_id, settings)
+
+
+@router.get(
+    "/grievances/{ref_or_id}/outstanding-work",
+    response_model=CitizenOutstandingWorkResponse,
+)
+def read_my_grievance_outstanding_work(
+    ref_or_id: str,
+    citizen: AuthenticatedCitizen = Depends(get_current_citizen),
+    settings: Settings = Depends(get_settings),
+) -> CitizenOutstandingWorkResponse:
+    """Return citizen-safe department ownership, outstanding work items, and closure readiness."""
+    return citizen_service.get_my_grievance_outstanding_work(citizen, ref_or_id, settings)
 
 
 @router.get("/grievances/{ref_or_id}/receipt.pdf")

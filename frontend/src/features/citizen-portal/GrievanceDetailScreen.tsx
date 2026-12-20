@@ -10,9 +10,11 @@ import { translateCanonicalStatus } from '../../i18n/i18n'
 import { useLocale } from '../../i18n/localeContextState'
 import {
   fetchCitizenResolutionEvidence,
+  fetchGrievanceOutstandingWork,
   requestCitizenLifecycleSignedUrl,
 } from '../../services/loksunoApi'
 import type {
+  CitizenOutstandingWorkResponse,
   CitizenResolutionViewResponse,
   ConversationPageResponse,
   GrievanceAttachmentItem,
@@ -77,9 +79,31 @@ export const GrievanceDetailScreen: React.FC<GrievanceDetailScreenProps> = ({
     items: GrievanceAttachmentItem[]
   } | null>(null)
   const [resolutionView, setResolutionView] = useState<CitizenResolutionViewResponse | null>(null)
+  const [outstandingWork, setOutstandingWork] = useState<CitizenOutstandingWorkResponse | null>(
+    null,
+  )
 
   const currentDetailRef = detail?.tracking_ref
   const currentDetailStatus = detail?.canonical_status
+  useEffect(() => {
+    if (!currentDetailRef) {
+      return
+    }
+    let cancelled = false
+    void fetchGrievanceOutstandingWork(currentDetailRef)
+      .then((res) => {
+        if (!cancelled && res && Array.isArray(res.outstanding_items)) {
+          setOutstandingWork(res)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setOutstandingWork(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [currentDetailRef, currentDetailStatus])
+
   useEffect(() => {
     if (!currentDetailRef || !showResolutionFeedback) {
       return
@@ -381,6 +405,9 @@ export const GrievanceDetailScreen: React.FC<GrievanceDetailScreenProps> = ({
           const trackingRef = detail.tracking_ref
           setAiVerifying(true)
           setAiVerificationState({ trackingRef, result: null, error: null })
+          const disputeNotes = (activeResolutionOverview?.disputes ?? [])
+            .map((d) => d.dispute_reason?.trim())
+            .filter((txt): txt is string => Boolean(txt))
           void verifyResolutionWithAi({
             grievance_id: detail.id,
             original_title: detail.title,
@@ -389,6 +416,7 @@ export const GrievanceDetailScreen: React.FC<GrievanceDetailScreenProps> = ({
             resolution_evidence_attached: hasPostResolutionAttachment,
             citizen_feedback_note:
               activeResolutionOverview?.feedback?.feedback_comment ?? undefined,
+            dispute_evidence_notes: disputeNotes,
           })
             .then((result) => {
               setAiVerificationState({ trackingRef, result, error: null })
@@ -572,6 +600,53 @@ export const GrievanceDetailScreen: React.FC<GrievanceDetailScreenProps> = ({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-5">
+          {outstandingWork && Array.isArray(outstandingWork.outstanding_items) ? (
+            <section
+              aria-label="Department ownership and outstanding work"
+              className="rounded-xl border border-[var(--ls-border)] bg-white p-5 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-[var(--ls-ink)]">
+                  Department Ownership &amp; Outstanding Work
+                </h2>
+                <span className="rounded-full border border-[#D4E2E7] bg-[#F2F7F9] px-2.5 py-0.5 text-[11px] font-medium text-[#24586D]">
+                  {outstandingWork.current_department_name}
+                </span>
+              </div>
+              <p className="text-xs text-[var(--ls-muted)]">{outstandingWork.summary_message}</p>
+              <ul className="space-y-2">
+                {outstandingWork.outstanding_items.map((item) => (
+                  <li
+                    key={item.item_id}
+                    className="flex items-start justify-between gap-2 rounded-lg border border-[var(--ls-divider)] bg-[var(--ls-surface-paper)] px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <p className="font-medium text-[var(--ls-ink)]">{item.work_summary}</p>
+                      <p className="text-[11px] text-[var(--ls-muted)]">{item.department_name}</p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                        item.status === 'completed'
+                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                          : item.status === 'blocked'
+                            ? 'bg-red-50 text-red-800 border border-red-200'
+                            : 'bg-amber-50 text-amber-800 border border-amber-200'
+                      }`}
+                    >
+                      {item.status.replace('_', ' ')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {outstandingWork.closure_disputable ? (
+                <p className="text-[11px] text-amber-900">
+                  Issue still persists or only part of the area was fixed? Use the Resolution
+                  Feedback &amp; Dispute panel to upload counter-evidence and request official review.
+                </p>
+              ) : null}
+            </section>
+          ) : null}
+
           <CitizenActivityTimeline
             trackingRef={detail.tracking_ref}
             fallbackHistory={detail.status_history}
